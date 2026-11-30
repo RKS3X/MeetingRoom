@@ -1,0 +1,1495 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ระบบจองห้องประชุม โรงพยาบาลดอนตูม</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Kanit', 'sans-serif'] },
+          colors: {
+            leaf: { 50: '#F0F6EC', 100: '#DCEAD3', 200: '#B9D5A9', 300: '#8DBA7C', 400: '#5C9A58', 500: '#3B7F4A', 600: '#2B683D', 700: '#1F5234', 800: '#173E28', 900: '#102B1C' },
+            bark: { 50: '#F7F1E8', 100: '#EADFCB', 200: '#D6C2A1', 300: '#BC9E74', 400: '#A07F55', 500: '#85643F', 600: '#6B4E31', 700: '#533C27', 800: '#3D2C1D', 900: '#2A1E14' },
+            cream: { 50: '#FFFDF7', 100: '#FBF6EA', 200: '#F4ECD8', 300: '#EADFC2' }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      --leaf-600: #2B683D; --leaf-700: #1F5234; --leaf-800: #173E28; --leaf-100: #DCEAD3; --leaf-50: #F0F6EC;
+      --bark-800: #3D2C1D; --bark-600: #6B4E31; --bark-400: #A07F55; --bark-200: #D6C2A1; --bark-100: #EADFCB;
+      --cream-50: #FFFDF7; --cream-100: #FBF6EA; --cream-200: #F4ECD8;
+      --danger: #A8402B;
+    }
+    /* ขนาดตัวอักษรปรับตามอุปกรณ์: มือถือเล็กลงพอดีจอ จอใหญ่ค่อยขยาย */
+    html { font-size: 14px; -webkit-text-size-adjust: 100%; }
+    @media (min-width: 768px) { html { font-size: 15px; } }
+    @media (min-width: 1280px) { html { font-size: 16px; } }
+
+    body {
+      font-family: 'Kanit', sans-serif; font-weight: 300; color: var(--bark-800);
+      background-color: var(--cream-100);
+      /* พื้นผิวกระดาษบาง ๆ */
+      background-image:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .31 0 0 0 0 .19 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E"),
+        radial-gradient(1200px 500px at 85% -10%, rgba(141, 186, 124, .22), transparent 60%),
+        radial-gradient(900px 500px at -10% 110%, rgba(188, 158, 116, .22), transparent 60%);
+      background-attachment: fixed;
+    }
+    h1, h2, h3, h4 { font-weight: 500; }
+    .view, .page { display: none; }
+    .view.on, .page.on { display: block; }
+
+    /* แถบด้านข้าง: ลายไม้ */
+    .wood {
+      background-color: var(--leaf-800);
+      background-image:
+        repeating-linear-gradient(92deg, rgba(255, 255, 255, .035) 0 2px, transparent 2px 9px),
+        repeating-linear-gradient(88deg, rgba(0, 0, 0, .06) 0 1px, transparent 1px 23px),
+        linear-gradient(180deg, #1F5234, #173E28 55%, #102B1C);
+    }
+
+    .card { background: var(--cream-50); border: 1px solid var(--bark-100); border-radius: 1.1rem; box-shadow: 0 1px 0 rgba(255, 255, 255, .8) inset, 0 8px 22px -16px rgba(83, 60, 39, .55); }
+    .lbl { display: block; font-size: .86rem; font-weight: 400; color: var(--bark-600); margin-bottom: .3rem; }
+    .field {
+      width: 100%; background: #fff; border: 1px solid var(--bark-200); border-radius: .7rem; padding: .55rem .75rem;
+      font-family: inherit; font-size: 1rem; font-weight: 300; color: var(--bark-800); outline: none; transition: border-color .15s, box-shadow .15s;
+    }
+    .field:focus { border-color: var(--leaf-600); box-shadow: 0 0 0 3px rgba(59, 127, 74, .2); }
+    .field:disabled { background: var(--cream-200); color: var(--bark-400); }
+    select.field { appearance: none; -webkit-appearance: none; padding-right: 2rem;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%236B4E31'%3E%3Cpath d='M5.5 7.5 10 12l4.5-4.5'/%3E%3C/svg%3E");
+      background-repeat: no-repeat; background-position: right .55rem center; background-size: 1.1rem; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: .45rem; border-radius: .75rem; padding: .55rem 1rem;
+      font-family: inherit; font-size: .95rem; font-weight: 400; line-height: 1.3; cursor: pointer; border: 1px solid transparent; transition: background-color .15s, transform .05s; }
+    .btn.hidden { display: none; }
+    .btn:active { transform: translateY(1px); }
+    .btn:focus-visible, .nav-btn:focus-visible, .tab-btn:focus-visible, [data-act]:focus-visible { outline: 3px solid rgba(59, 127, 74, .45); outline-offset: 2px; }
+    .btn-primary { background: var(--leaf-600); color: #fff; }
+    .btn-primary:hover { background: var(--leaf-700); }
+    .btn-soft { background: var(--leaf-50); color: var(--leaf-700); border-color: var(--leaf-100); }
+    .btn-soft:hover { background: var(--leaf-100); }
+    .btn-ghost { background: #fff; color: var(--bark-600); border-color: var(--bark-200); }
+    .btn-ghost:hover { background: var(--cream-200); }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-danger:hover { background: #8C3322; }
+    .btn-sm { padding: .32rem .65rem; font-size: .85rem; border-radius: .6rem; }
+
+    .nav-btn { display: flex; align-items: center; gap: .75rem; width: 100%; padding: .6rem .85rem; border-radius: .8rem; color: #DCEAD3; font-weight: 300; text-align: left; transition: background-color .15s; }
+    .nav-btn:hover { background: rgba(255, 255, 255, .08); }
+    .nav-btn.on { background: var(--cream-100); color: var(--leaf-800); font-weight: 400; }
+    .nav-btn i { width: 1.25rem; text-align: center; }
+    .tab-btn { flex: 1; display: flex; flex-direction: column; align-items: center; gap: .15rem; padding: .45rem 0 .35rem; font-size: .75rem; color: var(--bark-400); }
+    .tab-btn i { font-size: 1.2rem; }
+    .tab-btn.on { color: var(--leaf-700); font-weight: 400; }
+
+    .pill { display: inline-flex; align-items: center; gap: .3rem; border-radius: 999px; padding: .1rem .6rem; font-size: .8rem; font-weight: 400; white-space: nowrap; }
+    .pill-ok { background: var(--leaf-100); color: var(--leaf-800); }
+    .pill-off { background: #F3DDD6; color: #8C3322; }
+    .pill-busy { background: #F6E3BF; color: #7A4F0C; }
+    .pill-mute { background: var(--bark-100); color: var(--bark-600); }
+
+    .cal-cell { background: var(--cream-50); min-height: 3.9rem; padding: .25rem; text-align: left; position: relative; cursor: pointer; transition: background-color .12s; }
+    .cal-cell:hover { background: var(--leaf-50); }
+    .cal-cell.sel { background: var(--leaf-100); box-shadow: inset 0 0 0 2px var(--leaf-600); }
+    .cal-cell.blank { background: var(--cream-100); cursor: default; }
+    .cal-cell.off { color: var(--bark-200); cursor: not-allowed; background: var(--cream-200); }
+    @media (min-width: 768px) { .cal-cell { min-height: 6.6rem; padding: .35rem; } }
+    .chip { display: block; color: #fff; border-radius: .35rem; padding: 0 .35rem; font-size: .72rem; font-weight: 400; line-height: 1.45; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+    .dot { width: .5rem; height: .5rem; border-radius: 999px; display: inline-block; }
+
+    .bar-track { background: var(--bark-100); border-radius: 999px; height: .6rem; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 999px; transition: width .4s ease; }
+
+    table.tbl { width: 100%; border-collapse: collapse; }
+    table.tbl th { text-align: left; font-weight: 400; font-size: .85rem; color: var(--bark-600); background: var(--cream-200); padding: .6rem .75rem; white-space: nowrap; }
+    table.tbl td { padding: .65rem .75rem; border-top: 1px solid var(--bark-100); vertical-align: top; font-size: .93rem; }
+    table.tbl tr.cancelled td { color: var(--bark-400); }
+
+    #loader { position: fixed; inset: 0; z-index: 90; display: none; align-items: center; justify-content: center; background: rgba(42, 30, 20, .45); backdrop-filter: blur(2px); }
+    #loader.on { display: flex; }
+    .leaf-spin { animation: sway 1.1s ease-in-out infinite; transform-origin: 50% 90%; }
+    @keyframes sway { 0%, 100% { transform: rotate(-22deg); } 50% { transform: rotate(22deg); } }
+    #sheet { transition: transform .25s ease, visibility 0s linear .25s; transform: translateY(110%); visibility: hidden; }
+    #sheet.on { transform: translateY(0); visibility: visible; transition: transform .25s ease; }
+    .modal-in { animation: pop .16s ease-out; }
+    @keyframes pop { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
+    .toast { animation: pop .18s ease-out; }
+    @media (prefers-reduced-motion: reduce) { .leaf-spin, .modal-in, .toast { animation: none; } #sheet, .bar-fill { transition: none; } }
+    .safe-b { padding-bottom: env(safe-area-inset-bottom, 0px); }
+  </style>
+</head>
+
+<body class="min-h-screen">
+
+  <!-- ============================ หน้าแรก (ยังไม่เข้าสู่ระบบ) ไม่มี Sidebar ============================ -->
+  <div id="view-landing" class="view">
+    <header class="max-w-6xl mx-auto px-4 md:px-6 pt-4 md:pt-6 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <span class="brand-logo shrink-0 w-11 h-11 md:w-14 md:h-14 rounded-full bg-white border border-bark-100 overflow-hidden flex items-center justify-center text-leaf-600 text-xl"></span>
+        <div class="min-w-0">
+          <p class="brand-name font-medium text-leaf-800 text-base md:text-lg leading-tight truncate"></p>
+          <p class="text-bark-500 text-xs md:text-sm truncate">ระบบขอใช้ห้องประชุมออนไลน์</p>
+        </div>
+      </div>
+      <button class="btn btn-primary shrink-0" data-act="showLogin"><i class="fa-solid fa-right-to-bracket"></i><span>เข้าสู่ระบบ</span></button>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-4 md:px-6 pb-10">
+      <section class="pt-7 md:pt-12 pb-5 md:pb-8 md:flex md:items-end md:justify-between md:gap-8">
+        <div>
+          <p class="text-leaf-600 text-sm md:text-base"><i class="fa-solid fa-leaf mr-1"></i><span id="ld-date"></span></p>
+          <h1 class="text-[1.9rem] md:text-5xl leading-tight text-leaf-900 mt-1">วันนี้ห้องประชุมไหนว่างบ้าง</h1>
+          <p class="text-bark-600 mt-2 md:text-lg max-w-xl">ดูสถานะห้องทั้งหมดได้จากหน้านี้ แล้วเข้าสู่ระบบเพื่อจองห้องที่ต้องการ</p>
+        </div>
+        <div class="mt-4 md:mt-0 flex gap-5 md:gap-8 text-bark-600 shrink-0">
+          <div><p class="text-2xl md:text-4xl font-medium text-leaf-700" id="ld-s-today">0</p><p class="text-xs md:text-sm">ประชุมวันนี้</p></div>
+          <div class="border-l border-bark-200 pl-5 md:pl-8"><p class="text-2xl md:text-4xl font-medium text-leaf-700" id="ld-s-month">0</p><p class="text-xs md:text-sm">จองเดือนนี้</p></div>
+          <div class="border-l border-bark-200 pl-5 md:pl-8"><p class="text-2xl md:text-4xl font-medium text-leaf-700" id="ld-s-next">0</p><p class="text-xs md:text-sm">กำลังจะมาถึง</p></div>
+        </div>
+      </section>
+
+      <section id="ld-board" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3"></section>
+
+      <section class="grid lg:grid-cols-5 gap-4 mt-5">
+        <div class="card p-4 md:p-5 lg:col-span-3">
+          <h2 class="text-lg text-leaf-800"><i class="fa-regular fa-clock mr-2 text-leaf-500"></i>การประชุมที่กำลังจะมาถึง</h2>
+          <div id="ld-upcoming" class="mt-3 divide-y divide-bark-100"></div>
+        </div>
+        <div class="card p-4 md:p-5 lg:col-span-2">
+          <h2 class="text-lg text-leaf-800"><i class="fa-solid fa-seedling mr-2 text-leaf-500"></i>การใช้ห้องเดือนนี้</h2>
+          <div id="ld-usage" class="mt-4 space-y-3"></div>
+        </div>
+      </section>
+
+      <footer class="mt-8 text-center text-xs text-bark-400"><span class="brand-name"></span> ระบบขอใช้ห้องประชุมออนไลน์</footer>
+    </main>
+  </div>
+
+  <!-- ============================ หน้าเข้าสู่ระบบ ============================ -->
+  <div id="view-login" class="view">
+    <div class="min-h-screen flex items-center justify-center px-4 py-8">
+      <div class="w-full max-w-sm">
+        <div class="text-center mb-5">
+          <span class="brand-logo mx-auto w-20 h-20 rounded-full bg-white border border-bark-100 overflow-hidden flex items-center justify-center text-leaf-600 text-3xl"></span>
+          <h1 class="text-2xl text-leaf-800 mt-3">เข้าสู่ระบบ</h1>
+          <p class="text-bark-500 text-sm">จองห้องประชุม <span class="brand-name"></span></p>
+        </div>
+        <form id="login-form" class="card p-5 space-y-4" autocomplete="on">
+          <div>
+            <label class="lbl" for="lg-user">ชื่อผู้ใช้</label>
+            <input id="lg-user" class="field" type="text" autocomplete="username" autocapitalize="none" required>
+          </div>
+          <div>
+            <label class="lbl" for="lg-pass">รหัสผ่าน</label>
+            <div class="relative">
+              <input id="lg-pass" class="field pr-10" type="password" autocomplete="current-password" required>
+              <button type="button" class="absolute right-1 top-1/2 -translate-y-1/2 w-9 h-9 text-bark-400" data-act="togglePass" aria-label="แสดงหรือซ่อนรหัสผ่าน"><i class="fa-regular fa-eye"></i></button>
+            </div>
+          </div>
+          <p id="lg-error" class="hidden text-sm rounded-lg px-3 py-2 pill-off"></p>
+          <button class="btn btn-primary w-full" type="submit"><i class="fa-solid fa-right-to-bracket"></i>เข้าสู่ระบบ</button>
+        </form>
+        <button class="btn btn-ghost w-full mt-3" data-act="showLanding"><i class="fa-solid fa-arrow-left"></i>กลับหน้าแรก</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================ ส่วนใช้งานหลังเข้าสู่ระบบ ============================ -->
+  <div id="view-app" class="view">
+
+    <!-- Sidebar (เฉพาะจอคอมพิวเตอร์) -->
+    <aside id="sidebar" class="wood hidden lg:flex fixed inset-y-0 left-0 w-64 flex-col p-4 z-30">
+      <div class="flex items-center gap-3 px-1 pb-4 border-b border-white/10">
+        <span class="brand-logo shrink-0 w-12 h-12 rounded-full bg-white overflow-hidden flex items-center justify-center text-leaf-600 text-xl"></span>
+        <div class="min-w-0">
+          <p class="brand-name text-cream-50 font-medium leading-tight truncate"></p>
+          <p class="text-leaf-200 text-xs">ระบบจองห้องประชุม</p>
+        </div>
+      </div>
+      <nav class="mt-4 space-y-1 flex-1 overflow-y-auto">
+        <button class="nav-btn" data-act="go" data-page="dash"><i class="fa-solid fa-house"></i>ภาพรวม</button>
+        <button class="nav-btn" data-act="go" data-page="book"><i class="fa-solid fa-calendar-plus"></i>ปฏิทินและจองห้อง</button>
+        <button class="nav-btn" data-act="go" data-page="list"><i class="fa-solid fa-table-list"></i>รายการจอง</button>
+        <button class="nav-btn" data-act="go" data-page="profile"><i class="fa-solid fa-user"></i>บัญชีของฉัน</button>
+        <div class="admin-only hidden pt-4">
+          <p class="px-3 pb-1 text-xs text-leaf-300">สำหรับผู้ดูแลระบบ</p>
+          <div class="space-y-1">
+            <button class="nav-btn" data-act="go" data-page="users"><i class="fa-solid fa-users-gear"></i>ผู้ใช้งาน</button>
+            <button class="nav-btn" data-act="go" data-page="rooms"><i class="fa-solid fa-door-open"></i>ห้องประชุม</button>
+            <button class="nav-btn" data-act="go" data-page="depts"><i class="fa-solid fa-sitemap"></i>หน่วยงาน</button>
+            <button class="nav-btn" data-act="go" data-page="settings"><i class="fa-solid fa-gear"></i>ตั้งค่าระบบ</button>
+          </div>
+        </div>
+      </nav>
+      <div class="pt-3 border-t border-white/10">
+        <div class="px-2 pb-2">
+          <p class="me-name text-cream-50 text-sm truncate"></p>
+          <p class="me-role text-leaf-300 text-xs"></p>
+        </div>
+        <button class="nav-btn" data-act="askLogout"><i class="fa-solid fa-right-from-bracket"></i>ออกจากระบบ</button>
+      </div>
+    </aside>
+
+    <!-- แถบบน (เฉพาะมือถือ) -->
+    <header class="lg:hidden sticky top-0 z-20 bg-cream-100/95 backdrop-blur border-b border-bark-100 px-3 py-2 flex items-center gap-2">
+      <span class="brand-logo shrink-0 w-9 h-9 rounded-full bg-white border border-bark-100 overflow-hidden flex items-center justify-center text-leaf-600"></span>
+      <div class="min-w-0 flex-1">
+        <p id="m-title" class="font-medium text-leaf-800 leading-tight truncate"></p>
+        <p class="me-name text-xs text-bark-500 truncate"></p>
+      </div>
+      <button class="w-10 h-10 rounded-full text-bark-600 hover:bg-cream-200" data-act="askLogout" aria-label="ออกจากระบบ"><i class="fa-solid fa-right-from-bracket"></i></button>
+    </header>
+
+    <main class="lg:ml-64 px-3 md:px-6 py-4 md:py-6 pb-28 lg:pb-8">
+      <div class="max-w-6xl mx-auto">
+
+        <!-- ---------- ภาพรวม ---------- -->
+        <section id="page-dash" class="page">
+          <div class="flex flex-wrap items-end justify-between gap-3 mb-4">
+            <div>
+              <h1 class="text-2xl md:text-3xl text-leaf-900">สวัสดี <span class="me-first"></span></h1>
+              <p class="text-bark-500" id="d-date"></p>
+            </div>
+            <button class="btn btn-primary" data-act="go" data-page="book"><i class="fa-solid fa-calendar-plus"></i>จองห้องประชุม</button>
+          </div>
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3" id="d-stats"></div>
+          <h2 class="text-lg text-leaf-800 mt-6 mb-2">สถานะห้องวันนี้</h2>
+          <div id="d-board" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-3"></div>
+          <div class="grid lg:grid-cols-2 gap-4 mt-5">
+            <div class="card p-4 md:p-5">
+              <h2 class="text-lg text-leaf-800"><i class="fa-regular fa-clock mr-2 text-leaf-500"></i>การประชุมที่กำลังจะมาถึง</h2>
+              <div id="d-upcoming" class="mt-3 divide-y divide-bark-100"></div>
+            </div>
+            <div class="card p-4 md:p-5">
+              <h2 class="text-lg text-leaf-800"><i class="fa-solid fa-seedling mr-2 text-leaf-500"></i>ชั่วโมงการใช้ห้องเดือนนี้</h2>
+              <div id="d-usage" class="mt-4 space-y-3"></div>
+            </div>
+            <div class="card p-4 md:p-5">
+              <h2 class="text-lg text-leaf-800"><i class="fa-solid fa-chart-column mr-2 text-leaf-500"></i>จำนวนการจองรายเดือน <span id="d-year" class="text-bark-500 text-base font-light"></span></h2>
+              <div id="d-months" class="mt-4 flex items-end gap-1.5 h-40"></div>
+            </div>
+            <div class="card p-4 md:p-5">
+              <h2 class="text-lg text-leaf-800"><i class="fa-solid fa-sitemap mr-2 text-leaf-500"></i>หน่วยงานที่ขอใช้มากที่สุด</h2>
+              <div id="d-depts" class="mt-4 space-y-3"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ---------- ปฏิทิน + ฟอร์มจอง (หน้าเดียวกัน) ---------- -->
+        <section id="page-book" class="page">
+          <div class="grid xl:grid-cols-5 gap-4">
+            <div class="xl:col-span-3 space-y-4">
+              <div class="card p-3 md:p-5">
+                <div class="flex items-center justify-between gap-2">
+                  <button class="btn btn-ghost btn-sm" data-act="calPrev" aria-label="เดือนก่อนหน้า"><i class="fa-solid fa-chevron-left"></i></button>
+                  <h2 id="cal-title" class="text-xl md:text-2xl text-leaf-800 text-center flex-1"></h2>
+                  <button class="btn btn-ghost btn-sm" data-act="calToday">วันนี้</button>
+                  <button class="btn btn-ghost btn-sm" data-act="calNext" aria-label="เดือนถัดไป"><i class="fa-solid fa-chevron-right"></i></button>
+                </div>
+                <div id="cal-legend" class="flex flex-wrap gap-1.5 mt-3"></div>
+                <div class="grid grid-cols-7 mt-3 text-center text-xs md:text-sm text-bark-500">
+                  <div class="py-1 text-[#A8402B]">อา.</div><div class="py-1">จ.</div><div class="py-1">อ.</div><div class="py-1">พ.</div><div class="py-1">พฤ.</div><div class="py-1">ศ.</div><div class="py-1 text-leaf-600">ส.</div>
+                </div>
+                <div id="cal-grid" class="grid grid-cols-7 gap-px bg-bark-100 border border-bark-100 rounded-xl overflow-hidden"></div>
+              </div>
+              <div class="card p-4 md:p-5">
+                <h3 class="text-lg text-leaf-800" id="day-title"></h3>
+                <div id="day-list" class="mt-2 divide-y divide-bark-100"></div>
+              </div>
+            </div>
+
+            <div class="xl:col-span-2">
+              <form id="book-form" class="card p-4 md:p-5 space-y-3 xl:sticky xl:top-6" novalidate>
+                <div class="flex items-center justify-between gap-2">
+                  <h2 class="text-xl text-leaf-800" id="f-title"><i class="fa-solid fa-leaf mr-2 text-leaf-500"></i>แบบฟอร์มขอใช้ห้องประชุม</h2>
+                  <button type="button" id="f-cancel-edit" class="btn btn-ghost btn-sm hidden" data-act="cancelEdit">เลิกแก้ไข</button>
+                </div>
+                <p id="f-edit-note" class="hidden text-sm rounded-lg px-3 py-2 pill-busy"></p>
+                <div class="grid sm:grid-cols-2 gap-3">
+                  <div><label class="lbl" for="f-name">ชื่อผู้จอง</label><input id="f-name" class="field" maxlength="100"></div>
+                  <div><label class="lbl" for="f-phone">เบอร์ติดต่อ</label><input id="f-phone" class="field" inputmode="tel" maxlength="20"></div>
+                </div>
+                <div><label class="lbl" for="f-room">ห้องประชุม</label><select id="f-room" class="field"></select></div>
+                <div><label class="lbl" for="f-dept">หน่วยงานที่ขอใช้</label><select id="f-dept" class="field"></select></div>
+                <div class="grid grid-cols-5 gap-2">
+                  <div class="col-span-3"><label class="lbl" for="f-sdate">วันที่เริ่มต้น</label><input id="f-sdate" type="date" class="field"></div>
+                  <div class="col-span-2"><label class="lbl" for="f-stime">เวลาเริ่ม</label><select id="f-stime" class="field"></select></div>
+                  <div class="col-span-3"><label class="lbl" for="f-edate">วันที่สิ้นสุด</label><input id="f-edate" type="date" class="field"></div>
+                  <div class="col-span-2"><label class="lbl" for="f-etime">เวลาสิ้นสุด</label><select id="f-etime" class="field"></select></div>
+                </div>
+                <p id="f-when" class="text-sm text-bark-500"></p>
+                <p id="f-avail" class="hidden text-sm rounded-lg px-3 py-2"></p>
+                <div><label class="lbl" for="f-topic">หัวข้อประชุม</label><input id="f-topic" class="field" maxlength="200"></div>
+                <div class="grid grid-cols-5 gap-2">
+                  <div class="col-span-2"><label class="lbl" for="f-att">จำนวนผู้เข้าร่วม</label><input id="f-att" class="field" inputmode="numeric" maxlength="4" placeholder="คน"></div>
+                  <div class="col-span-3"><span class="lbl">อุปกรณ์ที่ขอใช้</span><div id="f-eq" class="flex flex-wrap gap-x-3 gap-y-1 pt-1"></div></div>
+                </div>
+                <p id="f-cap" class="hidden text-sm rounded-lg px-3 py-2 pill-busy"></p>
+                <div><label class="lbl" for="f-note">หมายเหตุ</label><textarea id="f-note" class="field" rows="2" maxlength="300"></textarea></div>
+                <div>
+                  <label class="lbl" for="f-file">ไฟล์แนบ เช่น ผังการจัดห้อง หรือหนังสือขอใช้ (ไม่บังคับ)</label>
+                  <input id="f-file" type="file" class="field text-sm" accept="image/jpeg,image/png,image/gif,image/webp,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx">
+                  <div id="f-file-info" class="hidden mt-2 text-sm flex items-center justify-between gap-2 rounded-lg px-3 py-2 bg-cream-200"></div>
+                </div>
+                <div class="flex gap-2 pt-1">
+                  <button type="submit" class="btn btn-primary flex-1" id="f-submit"><i class="fa-solid fa-check"></i><span>บันทึกการจอง</span></button>
+                  <button type="button" class="btn btn-ghost" data-act="resetForm">ล้างฟอร์ม</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <!-- ---------- รายการจอง (ตาราง) ---------- -->
+        <section id="page-list" class="page">
+          <div class="flex flex-wrap items-end justify-between gap-3 mb-3">
+            <h1 class="text-2xl text-leaf-900">รายการจอง</h1>
+            <div class="flex flex-wrap gap-1.5">
+              <button class="btn btn-soft btn-sm" data-act="quick" data-range="today">วันนี้</button>
+              <button class="btn btn-soft btn-sm" data-act="quick" data-range="week">7 วันข้างหน้า</button>
+              <button class="btn btn-soft btn-sm" data-act="quick" data-range="month">เดือนนี้</button>
+              <button class="btn btn-soft btn-sm" data-act="quick" data-range="all">ทั้งหมด</button>
+            </div>
+          </div>
+          <div class="card p-3 md:p-4 grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-2">
+            <div><label class="lbl" for="l-from">ตั้งแต่วันที่</label><input id="l-from" type="date" class="field"></div>
+            <div><label class="lbl" for="l-to">ถึงวันที่</label><input id="l-to" type="date" class="field"></div>
+            <div><label class="lbl" for="l-room">ห้องประชุม</label><select id="l-room" class="field"></select></div>
+            <div><label class="lbl" for="l-dept">หน่วยงาน</label><select id="l-dept" class="field"></select></div>
+            <div><label class="lbl" for="l-status">สถานะ</label><select id="l-status" class="field"><option value="">ทุกสถานะ</option><option value="จองแล้ว" selected>จองแล้ว</option><option value="ยกเลิก">ยกเลิก</option></select></div>
+            <div class="col-span-2 md:col-span-1"><label class="lbl" for="l-q">ค้นหา</label><input id="l-q" class="field" placeholder="หัวข้อ ผู้จอง รหัส"></div>
+          </div>
+          <div class="flex items-center justify-between gap-3 mt-3 mb-2">
+            <p id="l-count" class="text-sm text-bark-500"></p>
+            <label class="flex items-center gap-2 text-sm cursor-pointer"><input id="l-mine" type="checkbox" class="w-4 h-4 accent-[#2B683D]">เฉพาะที่ฉันจอง</label>
+          </div>
+          <div class="card overflow-hidden hidden md:block"><div class="overflow-x-auto"><table class="tbl"><thead><tr><th>วันเวลา</th><th>ห้องประชุม</th><th>หัวข้อประชุม</th><th>หน่วยงาน</th><th>ผู้จอง</th><th>สถานะ</th><th></th></tr></thead><tbody id="l-body"></tbody></table></div></div>
+          <div id="l-cards" class="md:hidden space-y-2"></div>
+        </section>
+
+        <!-- ---------- บัญชีของฉัน ---------- -->
+        <section id="page-profile" class="page">
+          <h1 class="text-2xl text-leaf-900 mb-3">บัญชีของฉัน</h1>
+          <div class="grid md:grid-cols-2 gap-4">
+            <div class="card p-5">
+              <div class="flex items-center gap-4">
+                <span class="w-16 h-16 rounded-full bg-leaf-100 text-leaf-700 flex items-center justify-center text-2xl"><i class="fa-solid fa-user"></i></span>
+                <div class="min-w-0"><p class="me-name text-xl font-medium text-leaf-800 truncate"></p><p class="me-role text-bark-500"></p></div>
+              </div>
+              <dl id="p-info" class="mt-4 space-y-2 text-sm"></dl>
+              <button class="btn btn-danger w-full mt-5" data-act="askLogout"><i class="fa-solid fa-right-from-bracket"></i>ออกจากระบบ</button>
+            </div>
+            <form id="pw-form" class="card p-5 space-y-3">
+              <h2 class="text-lg text-leaf-800">เปลี่ยนรหัสผ่าน</h2>
+              <div><label class="lbl" for="pw-old">รหัสผ่านเดิม</label><input id="pw-old" type="password" class="field" autocomplete="current-password" required></div>
+              <div><label class="lbl" for="pw-new">รหัสผ่านใหม่ (อย่างน้อย 6 ตัวอักษร)</label><input id="pw-new" type="password" class="field" autocomplete="new-password" minlength="6" required></div>
+              <div><label class="lbl" for="pw-new2">ยืนยันรหัสผ่านใหม่</label><input id="pw-new2" type="password" class="field" autocomplete="new-password" minlength="6" required></div>
+              <button class="btn btn-primary" type="submit"><i class="fa-solid fa-key"></i>เปลี่ยนรหัสผ่าน</button>
+            </form>
+          </div>
+        </section>
+
+        <!-- ---------- ผู้ดูแล: ผู้ใช้งาน ---------- -->
+        <section id="page-users" class="page">
+          <div class="flex items-center justify-between gap-3 mb-3">
+            <h1 class="text-2xl text-leaf-900">ผู้ใช้งาน</h1>
+            <button class="btn btn-primary" data-act="editUser" data-id=""><i class="fa-solid fa-user-plus"></i>เพิ่มผู้ใช้</button>
+          </div>
+          <div id="u-list" class="grid md:grid-cols-2 xl:grid-cols-3 gap-3"></div>
+        </section>
+
+        <!-- ---------- ผู้ดูแล: ห้องประชุม ---------- -->
+        <section id="page-rooms" class="page">
+          <div class="flex items-center justify-between gap-3 mb-3">
+            <h1 class="text-2xl text-leaf-900">ห้องประชุม</h1>
+            <button class="btn btn-primary" data-act="editRoom" data-id=""><i class="fa-solid fa-plus"></i>เพิ่มห้อง</button>
+          </div>
+          <div id="r-list" class="grid md:grid-cols-2 xl:grid-cols-3 gap-3"></div>
+        </section>
+
+        <!-- ---------- ผู้ดูแล: หน่วยงาน ---------- -->
+        <section id="page-depts" class="page">
+          <div class="flex items-center justify-between gap-3 mb-3">
+            <h1 class="text-2xl text-leaf-900">หน่วยงาน</h1>
+            <button class="btn btn-primary" data-act="editDept" data-id=""><i class="fa-solid fa-plus"></i>เพิ่มหน่วยงาน</button>
+          </div>
+          <div id="dp-list" class="card divide-y divide-bark-100"></div>
+        </section>
+
+        <!-- ---------- ผู้ดูแล: ตั้งค่าระบบ ---------- -->
+        <section id="page-settings" class="page">
+          <h1 class="text-2xl text-leaf-900 mb-3">ตั้งค่าระบบ</h1>
+          <form id="set-form" class="grid lg:grid-cols-2 gap-4">
+            <div class="card p-5 space-y-3">
+              <h2 class="text-lg text-leaf-800"><i class="fa-solid fa-hospital mr-2 text-leaf-500"></i>ข้อมูลทั่วไป</h2>
+              <div><label class="lbl" for="s-name">ชื่อหน่วยงาน</label><input id="s-name" class="field" maxlength="100" required></div>
+              <div><label class="lbl" for="s-logo">ลิงก์รูปโลโก้ (https)</label><input id="s-logo" class="field" maxlength="500"></div>
+              <div class="grid grid-cols-2 gap-3">
+                <div><label class="lbl" for="s-ys">เปิดให้จองตั้งแต่ปี พ.ศ.</label><input id="s-ys" class="field" inputmode="numeric" maxlength="4" required></div>
+                <div><label class="lbl" for="s-ye">ถึงปี พ.ศ.</label><input id="s-ye" class="field" inputmode="numeric" maxlength="4" required></div>
+              </div>
+              <h2 class="text-lg text-leaf-800 pt-2"><i class="fa-brands fa-google-drive mr-2 text-leaf-500"></i>ที่เก็บไฟล์แนบ</h2>
+              <div><label class="lbl" for="s-folder">ไอดีโฟลเดอร์ Google Drive</label><input id="s-folder" class="field" maxlength="100"><p class="text-xs text-bark-500 mt-1">เว้นว่างไว้ ระบบจะสร้างโฟลเดอร์ใหม่ให้</p></div>
+            </div>
+            <div class="card p-5 space-y-3">
+              <h2 class="text-lg text-leaf-800"><i class="fa-brands fa-telegram mr-2 text-leaf-500"></i>แจ้งเตือน Telegram</h2>
+              <label class="flex items-center gap-2 cursor-pointer"><input id="s-tg-on" type="checkbox" class="w-4 h-4 accent-[#2B683D]">ส่งแจ้งเตือนเมื่อมีการจอง แก้ไข หรือยกเลิก</label>
+              <div><label class="lbl" for="s-token">Bot Token</label><input id="s-token" class="field" maxlength="120" autocomplete="off"><p id="s-token-hint" class="text-xs text-bark-500 mt-1"></p></div>
+              <div><label class="lbl" for="s-chat">Chat ID</label><input id="s-chat" class="field" maxlength="60"></div>
+              <div class="flex flex-wrap gap-2 pt-2">
+                <button class="btn btn-primary" type="submit"><i class="fa-solid fa-floppy-disk"></i>บันทึกการตั้งค่า</button>
+                <button class="btn btn-soft" type="button" data-act="testTelegram"><i class="fa-solid fa-paper-plane"></i>ส่งข้อความทดสอบ</button>
+              </div>
+            </div>
+          </form>
+        </section>
+
+      </div>
+    </main>
+
+    <!-- แผงเมนูผู้ดูแล (เด้งจากด้านล่าง อยู่เหนือ Bottom Nav) -->
+    <div id="sheet-bg" class="hidden lg:hidden fixed inset-0 z-30 bg-bark-900/40" data-act="closeSheet"></div>
+    <div id="sheet" class="lg:hidden fixed inset-x-0 bottom-0 z-30 px-3 pb-[5.2rem]" aria-hidden="true">
+      <div class="card p-4 max-w-md mx-auto">
+        <div class="flex items-center justify-between mb-3">
+          <p class="font-medium text-leaf-800"><i class="fa-solid fa-leaf mr-2 text-leaf-500"></i>เมนูผู้ดูแลระบบ</p>
+          <button class="w-9 h-9 rounded-full hover:bg-cream-200 text-bark-600" data-act="closeSheet" aria-label="ปิดเมนู"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="grid grid-cols-3 gap-2 text-sm">
+          <button class="rounded-xl bg-leaf-50 border border-leaf-100 py-3 flex flex-col items-center gap-1 text-leaf-800" data-act="go" data-page="users"><i class="fa-solid fa-users-gear text-xl text-leaf-600"></i>ผู้ใช้งาน</button>
+          <button class="rounded-xl bg-leaf-50 border border-leaf-100 py-3 flex flex-col items-center gap-1 text-leaf-800" data-act="go" data-page="rooms"><i class="fa-solid fa-door-open text-xl text-leaf-600"></i>ห้องประชุม</button>
+          <button class="rounded-xl bg-leaf-50 border border-leaf-100 py-3 flex flex-col items-center gap-1 text-leaf-800" data-act="go" data-page="depts"><i class="fa-solid fa-sitemap text-xl text-leaf-600"></i>หน่วยงาน</button>
+          <button class="rounded-xl bg-leaf-50 border border-leaf-100 py-3 flex flex-col items-center gap-1 text-leaf-800" data-act="go" data-page="settings"><i class="fa-solid fa-gear text-xl text-leaf-600"></i>ตั้งค่าระบบ</button>
+          <button class="rounded-xl bg-leaf-50 border border-leaf-100 py-3 flex flex-col items-center gap-1 text-leaf-800" data-act="go" data-page="profile"><i class="fa-solid fa-user text-xl text-leaf-600"></i>บัญชีของฉัน</button>
+          <button class="rounded-xl bg-bark-50 border border-bark-100 py-3 flex flex-col items-center gap-1 text-bark-700" data-act="askLogout"><i class="fa-solid fa-right-from-bracket text-xl text-[#A8402B]"></i>ออกจากระบบ</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Navigation (เฉพาะมือถือ) -->
+    <nav id="bottom-nav" class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-cream-50 border-t border-bark-100 safe-b">
+      <div class="flex items-end max-w-md mx-auto px-1">
+        <button class="tab-btn" data-act="go" data-page="dash"><i class="fa-solid fa-house"></i>ภาพรวม</button>
+        <button class="tab-btn" data-act="go" data-page="book"><i class="fa-solid fa-calendar-plus"></i>จองห้อง</button>
+        <div class="admin-only hidden flex-1 flex justify-center">
+          <button id="sheet-btn" class="-mt-5 mb-1 w-14 h-14 rounded-full bg-leaf-600 text-white text-xl shadow-lg border-4 border-cream-100" data-act="toggleSheet" aria-label="เมนูผู้ดูแลระบบ" aria-expanded="false"><i class="fa-solid fa-bars"></i></button>
+        </div>
+        <button class="tab-btn" data-act="go" data-page="list"><i class="fa-solid fa-table-list"></i>รายการ</button>
+        <button class="tab-btn" data-act="go" data-page="profile"><i class="fa-solid fa-user"></i>บัญชี</button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- ============================ Modal / Toast / Loader ============================ -->
+  <div id="modal" class="hidden fixed inset-0 z-50 bg-bark-900/50 p-3 overflow-y-auto" role="dialog" aria-modal="true">
+    <div class="min-h-full flex items-center justify-center">
+      <div id="modal-box" class="card modal-in w-full max-w-lg p-5"></div>
+    </div>
+  </div>
+  <div id="toasts" class="fixed top-3 inset-x-0 z-[80] flex flex-col items-center gap-2 px-3 pointer-events-none" aria-live="polite"></div>
+  <div id="loader" role="status">
+    <div class="card px-6 py-5 text-center">
+      <i class="fa-solid fa-leaf leaf-spin text-4xl text-leaf-600"></i>
+      <p id="loader-text" class="mt-3 text-bark-700">กำลังโหลด</p>
+    </div>
+  </div>
+
+  <script>
+    /* =====================================================================
+     *  ระบบจองห้องประชุม - ฝั่งหน้าเว็บ (SPA: สลับหน้าด้วยการแสดง/ซ่อน ไม่ reload)
+     *  เรียก Server ผ่าน fetch ไปยัง Google Apps Script Web App (ใช้ API_URL)
+     * ===================================================================== */
+    var ST_ACTIVE = 'จองแล้ว', ST_CANCEL = 'ยกเลิก', ON = 'ใช้งาน', OFF = 'ระงับ';
+    var TH_M = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
+    var TH_MS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+    var TH_D = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'];
+    var PAGE_TITLE = { dash: 'ภาพรวม', book: 'ปฏิทินและจองห้อง', list: 'รายการจอง', profile: 'บัญชีของฉัน', users: 'ผู้ใช้งาน', rooms: 'ห้องประชุม', depts: 'หน่วยงาน', settings: 'ตั้งค่าระบบ' };
+    var ADMIN_PAGES = { users: 1, rooms: 1, depts: 1, settings: 1 };
+    var MAX_FILE = 5 * 1024 * 1024;
+
+    var S = {
+      token: '', user: null, rooms: [], depts: [], equipments: [], bookings: [],
+      config: { hospitalName: 'โรงพยาบาลดอนตูม', logoUrl: '', yearStart: 2568, yearEnd: 2568 },
+      view: '', page: 'dash', calY: 0, calM: 0, selDate: '', hiddenRooms: {},
+      editId: '', file: null, removeFile: false, admin: { users: [], settings: {} }, loaders: 0
+    };
+
+    /* ---------------- ตัวช่วยพื้นฐาน ---------------- */
+    function $(id) { return document.getElementById(id); }
+    function arr(x) { return Array.isArray(x) ? x : []; }   // กัน null.length ทุกจุดที่วนข้อมูล
+    function str(x) { return (x === null || x === undefined) ? '' : String(x); }
+    function esc(x) { return str(x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+    function pad(n) { return (n < 10 ? '0' : '') + n; }
+    function ymd(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+    function today() { return ymd(new Date()); }
+    function nowStr() { var d = new Date(); return ymd(d) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+    function parseDT(s) {
+      var m = /^(\d{4})-(\d{2})-(\d{2})(?: (\d{2}):(\d{2}))?/.exec(str(s));
+      return m ? new Date(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0)) : null;
+    }
+    function thDate(s, long) {
+      var d = parseDT(s);
+      if (!d) return '-';
+      return long ? 'วัน' + TH_D[d.getDay()] + 'ที่ ' + d.getDate() + ' ' + TH_M[d.getMonth()] + ' ' + (d.getFullYear() + 543)
+        : d.getDate() + ' ' + TH_MS[d.getMonth()] + ' ' + (d.getFullYear() + 543);
+    }
+    function thRange(b) {
+      var sd = str(b.start).slice(0, 10), ed = str(b.end).slice(0, 10), st = str(b.start).slice(11), et = str(b.end).slice(11);
+      return sd === ed ? thDate(sd) + ' ' + st + ' - ' + et + ' น.' : thDate(sd) + ' ' + st + ' น. ถึง ' + thDate(ed) + ' ' + et + ' น.';
+    }
+    function timeOn(b, day) {
+      var s = str(b.start).slice(0, 10) === day ? str(b.start).slice(11) : '00:00';
+      var e = str(b.end).slice(0, 10) === day ? str(b.end).slice(11) : '24:00';
+      return s + ' - ' + e;
+    }
+    function hours(b) { var a = parseDT(b.start), z = parseDT(b.end); return (a && z && z > a) ? (z - a) / 3600000 : 0; }
+    function shortRoom(name) { return str(name).replace(/^ห้องประชุม\s*/, '') || str(name); }
+    function isAdmin() { return !!(S.user && S.user.role === 'admin'); }
+
+    function room(id, fallbackName) {
+      for (var i = 0; i < S.rooms.length; i++) if (S.rooms[i].id === id) return S.rooms[i];
+      return { id: id, name: fallbackName || 'ไม่ระบุห้อง', capacity: '-', max: 0, color: '#85643F', status: OFF };
+    }
+    function activeRooms() { return S.rooms.filter(function (r) { return r.status === ON; }); }
+    function activeBookings() { return S.bookings.filter(function (b) { return b.status === ST_ACTIVE; }); }
+    function byStart(a, b) { return a.start < b.start ? -1 : a.start > b.start ? 1 : 0; }
+    function onDate(day) {
+      return activeBookings().filter(function (b) { return str(b.start).slice(0, 10) <= day && str(b.end).slice(0, 10) >= day; }).sort(byStart);
+    }
+    function findBooking(id) {
+      for (var i = 0; i < S.bookings.length; i++) if (S.bookings[i].id === id) return S.bookings[i];
+      return null;
+    }
+    function canManage(b) {
+      if (!S.user || !b || b.status !== ST_ACTIVE) return false;
+      return isAdmin() || (b.createdBy === S.user.username && b.end >= nowStr());
+    }
+    function safeUrl(u) {
+      u = str(u);
+      return /^https:\/\/(lh3\.googleusercontent\.com|drive\.google\.com|docs\.google\.com)\//.test(u) ? u : '';
+    }
+    function empty(icon, text) {
+      return '<div class="py-6 text-center text-bark-400"><i class="' + icon + ' text-2xl text-leaf-300"></i><p class="mt-2 text-sm">' + esc(text) + '</p></div>';
+    }
+
+    /* ---------------- Loader / Toast / Modal ---------------- */
+    function showLoader(text) { S.loaders++; $('loader-text').textContent = text || 'กำลังโหลด'; $('loader').classList.add('on'); }
+    function hideLoader() { S.loaders = Math.max(0, S.loaders - 1); if (!S.loaders) $('loader').classList.remove('on'); }
+
+    function toast(text, type) {
+      var color = type === 'error' ? 'bg-[#A8402B] text-white' : type === 'info' ? 'bg-bark-700 text-white' : 'bg-leaf-700 text-white';
+      var icon = type === 'error' ? 'fa-circle-exclamation' : type === 'info' ? 'fa-circle-info' : 'fa-circle-check';
+      var el = document.createElement('div');
+      el.className = 'toast max-w-md w-full sm:w-auto rounded-xl shadow-lg px-4 py-3 flex items-start gap-2 ' + color;
+      el.innerHTML = '<i class="fa-solid ' + icon + ' mt-1"></i><span>' + esc(text) + '</span>';
+      var box = $('toasts');
+      while (box.children.length >= 3) box.removeChild(box.firstChild);
+      box.appendChild(el);
+      setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, type === 'error' ? 6500 : 3500);
+    }
+
+    function openModal(html, wide) {
+      $('modal-box').className = 'card modal-in w-full p-5 ' + (wide ? 'max-w-2xl' : 'max-w-lg');
+      $('modal-box').innerHTML = html;
+      $('modal').classList.remove('hidden');
+    }
+    function closeModal() { $('modal').classList.add('hidden'); $('modal-box').innerHTML = ''; S.confirmFn = null; }
+    function confirmBox(o) {
+      S.confirmFn = o.onOk;
+      openModal(
+        '<div class="text-center"><span class="mx-auto w-14 h-14 rounded-full flex items-center justify-center text-2xl ' + (o.danger ? 'pill-off' : 'pill-ok') + '"><i class="' + esc(o.icon || 'fa-solid fa-leaf') + '"></i></span>' +
+        '<h3 class="text-xl text-leaf-900 mt-3">' + esc(o.title) + '</h3><p class="text-bark-600 mt-1">' + esc(o.text || '') + '</p></div>' +
+        (o.input ? '<div class="mt-3"><label class="lbl" for="confirm-input">' + esc(o.input) + '</label><input id="confirm-input" class="field" maxlength="200"></div>' : '') +
+        '<div class="flex gap-2 mt-5"><button class="btn btn-ghost flex-1" data-act="closeModal">' + esc(o.cancelText || 'ไม่ใช่') + '</button>' +
+        '<button class="btn ' + (o.danger ? 'btn-danger' : 'btn-primary') + ' flex-1" data-act="confirmOk">' + esc(o.okText || 'ตกลง') + '</button></div>');
+    }
+
+    /* ---------------- เรียก Server ---------------- */
+    function parseRes(res) {
+      if (res === null || res === undefined) return { ok: false, message: 'เซิร์ฟเวอร์ไม่ส่งข้อมูลกลับมา กรุณาลองใหม่' };
+      if (typeof res === 'string') {
+        try { res = JSON.parse(res); } catch (e) { return { ok: false, message: 'อ่านข้อมูลจากเซิร์ฟเวอร์ไม่ได้' }; }
+      }
+      if (!res || typeof res !== 'object') return { ok: false, message: 'ข้อมูลจากเซิร์ฟเวอร์ไม่ถูกต้อง' };
+      return res;
+    }
+    /* URL ของ Google Apps Script Web App (ลงท้ายด้วย /exec) แก้ได้ที่ค่าคงที่นี้ที่เดียว */
+    var API_URL = 'PASTE_YOUR_WEB_APP_URL_HERE';
+
+    function run(fn, payload, loaderText, onOk, onFail) {
+      payload = payload || {};
+      payload.token = S.token;
+      showLoader(loaderText);
+      if (API_URL.indexOf('https://script.google.com/') !== 0 || API_URL.indexOf('/exec') === -1) {
+        hideLoader();
+        failed({ ok: false, message: 'ยังไม่ได้ตั้งค่า API_URL ใน index.html' }, onFail);
+        return;
+      }
+      // ไม่ตั้ง Content-Type เพื่อให้เป็น text/plain และเลี่ยง CORS preflight ของ Apps Script
+      fetch(API_URL, { method: 'POST', body: JSON.stringify({ fn: fn, payload: payload }) })
+        .then(function (resp) { return resp.text(); })
+        .then(function (text) {
+          hideLoader();
+          var r = parseRes(text);
+          if (r.ok) { onOk(r.data || {}); return; }
+          failed(r, onFail);
+        })
+        .catch(function (err) {
+          hideLoader();
+          failed({ ok: false, message: 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ' + ((err && err.message) || '') }, onFail);
+        });
+    }
+    function failed(r, onFail) {
+      if (r.code === 'AUTH') {
+        clearSession();
+        showView('login');
+        toast(r.message || 'กรุณาเข้าสู่ระบบอีกครั้ง', 'error');
+        return;
+      }
+      if (onFail) { onFail(r); return; }
+      toast(r.message || 'เกิดข้อผิดพลาด กรุณาลองใหม่', 'error');
+    }
+
+    /* ---------------- รับข้อมูลหลักจาก Server ---------------- */
+    function applyData(d) {
+      d = d || {};
+      if (d.rooms) S.rooms = arr(d.rooms);
+      if (d.depts) S.depts = arr(d.depts);
+      if (d.equipments) S.equipments = arr(d.equipments);
+      if (d.bookings) S.bookings = arr(d.bookings);
+      if (d.config) S.config = d.config;
+      if (d.admin) S.admin = { users: arr(d.admin.users), settings: d.admin.settings || {} };
+      renderBrand();
+      fillSelects();
+    }
+
+    function renderBrand() {
+      var name = S.config.hospitalName || 'โรงพยาบาลดอนตูม';
+      var logo = /^https:\/\//.test(str(S.config.logoUrl)) ? S.config.logoUrl : '';
+      var i, els = document.querySelectorAll('.brand-name');
+      for (i = 0; i < els.length; i++) els[i].textContent = name;
+      els = document.querySelectorAll('.brand-logo');
+      for (i = 0; i < els.length; i++) {
+        // ถ้าโหลดโลโก้ไม่ได้ จะแสดงไอคอนใบไม้แทน
+        els[i].innerHTML = (logo ? '<img src="' + esc(logo) + '" alt="โลโก้ ' + esc(name) + '" class="w-full h-full object-contain" data-fallback="logo">' : '') +
+          '<i class="fa-solid fa-leaf' + (logo ? ' hidden' : '') + '"></i>';
+      }
+      document.title = 'ระบบจองห้องประชุม ' + name;
+    }
+
+    function fillSelects() {
+      var keep, i, html;
+      // ห้อง (ฟอร์ม)
+      keep = $('f-room').value;
+      html = '<option value="">เลือกห้องประชุม</option>';
+      activeRooms().forEach(function (r) { html += '<option value="' + esc(r.id) + '">' + esc(r.name) + ' (จุ ' + esc(r.capacity) + ' คน)</option>'; });
+      $('f-room').innerHTML = html; $('f-room').value = keep;
+      // หน่วยงาน (ฟอร์ม)
+      keep = $('f-dept').value;
+      html = '<option value="">เลือกหน่วยงาน</option>';
+      S.depts.forEach(function (d) { if (d.status === ON) html += '<option value="' + esc(d.name) + '">' + esc(d.name) + '</option>'; });
+      $('f-dept').innerHTML = html; $('f-dept').value = keep;
+      // ตัวกรอง
+      keep = $('l-room').value;
+      html = '<option value="">ทุกห้อง</option>';
+      S.rooms.forEach(function (r) { html += '<option value="' + esc(r.id) + '">' + esc(r.name) + '</option>'; });
+      $('l-room').innerHTML = html; $('l-room').value = keep;
+      keep = $('l-dept').value;
+      html = '<option value="">ทุกหน่วยงาน</option>';
+      S.depts.forEach(function (d) { html += '<option value="' + esc(d.name) + '">' + esc(d.name) + '</option>'; });
+      $('l-dept').innerHTML = html; $('l-dept').value = keep;
+      // อุปกรณ์
+      var checked = getEquip();
+      html = '';
+      S.equipments.forEach(function (e, idx) {
+        html += '<label class="flex items-center gap-1.5 text-sm cursor-pointer"><input type="checkbox" class="w-4 h-4 accent-[#2B683D]" name="f-eq" value="' + esc(e) + '"' +
+          (checked.indexOf(e) !== -1 ? ' checked' : '') + '>' + esc(e) + '</label>';
+      });
+      $('f-eq').innerHTML = html;
+      // เวลา (ทุก 30 นาที 06:00 - 22:00)
+      if (!$('f-stime').options.length) {
+        html = '';
+        for (i = 12; i <= 44; i++) { var t = pad(Math.floor(i / 2)) + ':' + (i % 2 ? '30' : '00'); html += '<option value="' + t + '">' + t + ' น.</option>'; }
+        $('f-stime').innerHTML = html; $('f-etime').innerHTML = html;
+        $('f-stime').value = '09:00'; $('f-etime').value = '12:00';
+      }
+      // ช่วงวันที่ที่เปิดให้จอง
+      var min = (S.config.yearStart - 543) + '-01-01', max = (S.config.yearEnd - 543) + '-12-31';
+      ['f-sdate', 'f-edate'].forEach(function (id) { $(id).min = min; $(id).max = max; });
+    }
+    function getEquip() {
+      var out = [], els = document.querySelectorAll('input[name="f-eq"]:checked');
+      for (var i = 0; i < els.length; i++) out.push(els[i].value);
+      return out;
+    }
+
+    /* ---------------- สลับหน้า (แสดง/ซ่อน) ---------------- */
+    function showView(name) {
+      S.view = name;
+      ['landing', 'login', 'app'].forEach(function (v) { $('view-' + v).classList.toggle('on', v === name); });
+      closeSheet(); closeModal();
+      window.scrollTo(0, 0);
+      if (name === 'landing') renderLanding();
+      if (name === 'login') { $('lg-error').classList.add('hidden'); $('lg-user').focus(); }
+    }
+    function go(page) {
+      if (!S.user) { showView('login'); return; }
+      if (ADMIN_PAGES[page] && !isAdmin()) { toast('เมนูนี้สำหรับผู้ดูแลระบบเท่านั้น', 'error'); page = 'dash'; }
+      S.page = page;
+      closeSheet();
+      var i, els = document.querySelectorAll('.page');
+      for (i = 0; i < els.length; i++) els[i].classList.toggle('on', els[i].id === 'page-' + page);
+      els = document.querySelectorAll('.nav-btn[data-page], .tab-btn[data-page]');
+      for (i = 0; i < els.length; i++) els[i].classList.toggle('on', els[i].getAttribute('data-page') === page);
+      $('m-title').textContent = PAGE_TITLE[page] || '';
+      window.scrollTo(0, 0);
+      if (ADMIN_PAGES[page]) loadAdmin(); else renderPage();
+    }
+    function renderPage() {
+      if (S.view === 'landing') { renderLanding(); return; }
+      if (S.view !== 'app') return;
+      var p = S.page;
+      if (p === 'dash') renderDash();
+      else if (p === 'book') { renderCalendar(); renderDay(); checkAvail(); }
+      else if (p === 'list') renderList();
+      else if (p === 'profile') renderProfile();
+      else if (p === 'users') renderUsers();
+      else if (p === 'rooms') renderRooms();
+      else if (p === 'depts') renderDepts();
+      else if (p === 'settings') renderSettings();
+    }
+    function openSheet() { $('sheet').classList.add('on'); $('sheet').setAttribute('aria-hidden', 'false'); $('sheet-bg').classList.remove('hidden'); $('sheet-btn').innerHTML = '<i class="fa-solid fa-xmark"></i>'; $('sheet-btn').setAttribute('aria-expanded', 'true'); }
+    function closeSheet() { $('sheet').classList.remove('on'); $('sheet').setAttribute('aria-hidden', 'true'); $('sheet-bg').classList.add('hidden'); $('sheet-btn').innerHTML = '<i class="fa-solid fa-bars"></i>'; $('sheet-btn').setAttribute('aria-expanded', 'false'); }
+
+    /* ---------------- เข้า / ออกจากระบบ ---------------- */
+    function saveToken(t) { S.token = t || ''; try { if (t) sessionStorage.setItem('mr_token', t); else sessionStorage.removeItem('mr_token'); } catch (e) { } }
+    function loadToken() { try { return sessionStorage.getItem('mr_token') || ''; } catch (e) { return ''; } }
+
+    function enterApp(user) {
+      S.user = user;
+      var i, els = document.querySelectorAll('.admin-only');
+      for (i = 0; i < els.length; i++) els[i].classList.toggle('hidden', !isAdmin());
+      els = document.querySelectorAll('.me-name');
+      for (i = 0; i < els.length; i++) els[i].textContent = user.name;
+      els = document.querySelectorAll('.me-role');
+      for (i = 0; i < els.length; i++) els[i].textContent = isAdmin() ? 'ผู้ดูแลระบบ' : 'ผู้ใช้งานทั่วไป';
+      els = document.querySelectorAll('.me-first');
+      for (i = 0; i < els.length; i++) els[i].textContent = 'คุณ' + user.name;
+      resetForm();
+      initListFilter('month');
+      showView('app');
+      go('dash');
+    }
+
+    /** ออกจากระบบ: ล้างค่าในหน้าเว็บทั้งหมดแล้วสลับหน้า ไม่ reload */
+    function clearSession() {
+      saveToken('');
+      S.user = null; S.editId = ''; S.file = null; S.removeFile = false;
+      S.admin = { users: [], settings: {} };
+      S.bookings = S.bookings.filter(function (b) { return b.status === ST_ACTIVE; }).map(function (b) {
+        return { id: b.id, roomId: b.roomId, roomName: b.roomName, dept: b.dept, start: b.start, end: b.end, topic: b.topic, status: b.status };
+      });
+      $('login-form').reset(); $('pw-form').reset(); $('book-form').reset(); $('set-form').reset();
+      $('f-file-info').classList.add('hidden');
+      ['u-list', 'r-list', 'dp-list', 'l-body', 'l-cards', 'p-info'].forEach(function (id) { $(id).innerHTML = ''; });
+      var i, els = document.querySelectorAll('.admin-only');
+      for (i = 0; i < els.length; i++) els[i].classList.add('hidden');
+      els = document.querySelectorAll('.me-name, .me-role, .me-first');
+      for (i = 0; i < els.length; i++) els[i].textContent = '';
+      closeSheet(); closeModal();
+    }
+
+    function doLogin(e) {
+      e.preventDefault();
+      var u = $('lg-user').value.trim(), p = $('lg-pass').value;
+      if (!u || !p) { $('lg-error').textContent = 'กรุณากรอกชื่อผู้ใช้และรหัสผ่าน'; $('lg-error').classList.remove('hidden'); return; }
+      run('apiLogin', { username: u, password: p }, 'กำลังตรวจสอบชื่อผู้ใช้และรหัสผ่าน', function (d) {
+        $('lg-pass').value = '';
+        saveToken(d.token);
+        applyData(d);
+        toast('เข้าสู่ระบบแล้ว ยินดีต้อนรับคุณ' + d.user.name);
+        enterApp(d.user);
+      }, function (r) {
+        $('lg-error').textContent = r.message || 'เข้าสู่ระบบไม่สำเร็จ';
+        $('lg-error').classList.remove('hidden');
+        $('lg-pass').value = ''; $('lg-pass').focus();
+      });
+    }
+    function askLogout() {
+      closeSheet();
+      confirmBox({ title: 'ออกจากระบบใช่ไหม', text: 'ข้อมูลที่กรอกค้างไว้ในแบบฟอร์มจะถูกล้าง', icon: 'fa-solid fa-right-from-bracket', danger: true, okText: 'ออกจากระบบ', cancelText: 'อยู่ต่อ', onOk: doLogout });
+    }
+    function doLogout() {
+      closeModal();
+      run('apiLogout', {}, 'กำลังออกจากระบบ', function (d) {
+        clearSession(); applyData(d); showView('landing'); toast('ออกจากระบบแล้ว', 'info');
+      }, function () {
+        clearSession(); showView('landing'); toast('ออกจากระบบแล้ว', 'info');
+      });
+    }
+
+    /* ---------------- ส่วนแสดงผลที่ใช้ร่วมกัน ---------------- */
+    function boardHtml() {
+      var day = today(), now = nowStr(), rooms = activeRooms();
+      if (!rooms.length) return empty('fa-solid fa-door-closed', 'ยังไม่มีห้องประชุมในระบบ');
+      return rooms.map(function (r) {
+        var list = onDate(day).filter(function (b) { return b.roomId === r.id; });
+        var cur = null, next = null;
+        list.forEach(function (b) { if (b.start <= now && b.end > now) cur = b; else if (b.start > now && !next) next = b; });
+        var pill, line;
+        if (cur) { pill = '<span class="pill pill-busy"><i class="fa-solid fa-circle text-[.45rem]"></i>กำลังใช้งาน</span>'; line = 'ถึง ' + str(cur.end).slice(11) + ' น. ' + esc(cur.topic); }
+        else if (next) { pill = '<span class="pill pill-ok"><i class="fa-solid fa-circle text-[.45rem]"></i>ว่างตอนนี้</span>'; line = 'มีจอง ' + timeOn(next, day) + ' น. ' + esc(next.topic); }
+        else { pill = '<span class="pill pill-ok"><i class="fa-solid fa-circle text-[.45rem]"></i>ว่าง</span>'; line = list.length ? 'การประชุมวันนี้เสร็จแล้ว' : 'วันนี้ยังไม่มีการจอง'; }
+        return '<div class="card overflow-hidden flex"><span class="w-2 shrink-0" style="background:' + esc(r.color) + '"></span><div class="p-3 min-w-0 flex-1">' +
+          '<div class="flex items-start justify-between gap-2"><p class="font-medium text-leaf-900 leading-snug">' + esc(shortRoom(r.name)) + '</p>' + pill + '</div>' +
+          '<p class="text-xs text-bark-500 mt-0.5"><i class="fa-solid fa-user-group mr-1"></i>จุ ' + esc(r.capacity) + ' คน</p>' +
+          '<p class="text-sm text-bark-700 mt-2 leading-snug">' + line + '</p></div></div>';
+      }).join('');
+    }
+    function upcomingHtml(limit) {
+      var now = nowStr();
+      var list = activeBookings().filter(function (b) { return b.end > now; }).sort(byStart).slice(0, limit);
+      if (!list.length) return empty('fa-regular fa-calendar', 'ยังไม่มีการประชุมที่กำลังจะมาถึง');
+      return list.map(function (b) {
+        var r = room(b.roomId, b.roomName), d = parseDT(b.start);
+        return '<button class="w-full text-left py-2.5 flex items-center gap-3 hover:bg-leaf-50 rounded-lg px-1" data-act="view" data-id="' + esc(b.id) + '">' +
+          '<span class="shrink-0 w-12 text-center rounded-lg bg-cream-200 py-1"><span class="block text-lg font-medium text-leaf-800 leading-none">' + d.getDate() + '</span><span class="block text-xs text-bark-500">' + TH_MS[d.getMonth()] + '</span></span>' +
+          '<span class="min-w-0 flex-1"><span class="block font-normal text-bark-800 truncate">' + esc(b.topic) + '</span>' +
+          '<span class="block text-sm text-bark-500 truncate"><span class="dot mr-1.5" style="background:' + esc(r.color) + '"></span>' + esc(shortRoom(r.name)) + ' เวลา ' + esc(str(b.start).slice(11)) + ' - ' + esc(str(b.end).slice(11)) + ' น.</span></span></button>';
+      }).join('');
+    }
+    function usageHtml() {
+      var ym = today().slice(0, 7), rooms = activeRooms(), max = 0;
+      var rows = rooms.map(function (r) {
+        var h = 0, n = 0;
+        activeBookings().forEach(function (b) { if (b.roomId === r.id && str(b.start).slice(0, 7) === ym) { h += hours(b); n++; } });
+        if (h > max) max = h;
+        return { r: r, h: h, n: n };
+      });
+      if (!rows.length) return empty('fa-solid fa-seedling', 'ยังไม่มีข้อมูล');
+      return rows.map(function (x) {
+        var w = max ? Math.max(2, Math.round(x.h / max * 100)) : 0;
+        return '<div><div class="flex justify-between gap-2 text-sm"><span class="truncate">' + esc(shortRoom(x.r.name)) + '</span><span class="text-bark-500 whitespace-nowrap">' + x.n + ' ครั้ง, ' + (Math.round(x.h * 10) / 10) + ' ชม.</span></div>' +
+          '<div class="bar-track mt-1"><div class="bar-fill" style="width:' + w + '%;background:' + esc(x.r.color) + '"></div></div></div>';
+      }).join('');
+    }
+    function counts() {
+      var day = today(), ym = day.slice(0, 7), now = nowStr(), c = { today: 0, month: 0, next: 0, mine: 0 };
+      c.today = onDate(day).length;
+      activeBookings().forEach(function (b) {
+        if (str(b.start).slice(0, 7) === ym) c.month++;
+        if (b.start > now) { c.next++; if (S.user && b.createdBy === S.user.username) c.mine++; }
+      });
+      return c;
+    }
+
+    /* ---------------- หน้าแรก ---------------- */
+    function renderLanding() {
+      var c = counts();
+      $('ld-date').textContent = thDate(today(), true);
+      $('ld-s-today').textContent = c.today; $('ld-s-month').textContent = c.month; $('ld-s-next').textContent = c.next;
+      $('ld-board').innerHTML = boardHtml();
+      $('ld-upcoming').innerHTML = upcomingHtml(6);
+      $('ld-usage').innerHTML = usageHtml();
+    }
+
+    /* ---------------- ภาพรวม (หลังเข้าสู่ระบบ) ---------------- */
+    function renderDash() {
+      var c = counts(), y = new Date().getFullYear();
+      $('d-date').textContent = thDate(today(), true);
+      var stats = [
+        ['fa-solid fa-calendar-day', 'ประชุมวันนี้', c.today, 'bg-leaf-100 text-leaf-700'],
+        ['fa-solid fa-calendar-week', 'จองเดือนนี้', c.month, 'bg-[#F6E3BF] text-[#7A4F0C]'],
+        ['fa-solid fa-hourglass-half', 'กำลังจะมาถึง', c.next, 'bg-[#D9E8EF] text-[#1F5A73]'],
+        ['fa-solid fa-user-check', 'ที่ฉันจองไว้', c.mine, 'bg-bark-100 text-bark-700']
+      ];
+      $('d-stats').innerHTML = stats.map(function (s) {
+        return '<div class="card p-3 md:p-4 flex items-center gap-3"><span class="shrink-0 w-11 h-11 rounded-full flex items-center justify-center text-lg ' + s[3] + '"><i class="' + s[0] + '"></i></span>' +
+          '<div class="min-w-0"><p class="text-2xl md:text-3xl font-medium text-leaf-900 leading-none">' + s[2] + '</p><p class="text-xs md:text-sm text-bark-500 mt-1 truncate">' + s[1] + '</p></div></div>';
+      }).join('');
+      $('d-board').innerHTML = boardHtml();
+      $('d-upcoming').innerHTML = upcomingHtml(6);
+      $('d-usage').innerHTML = usageHtml();
+
+      // รายเดือน
+      var m = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], max = 0, deptCount = {};
+      activeBookings().forEach(function (b) {
+        var d = parseDT(b.start);
+        if (d && d.getFullYear() === y) { m[d.getMonth()]++; deptCount[b.dept] = (deptCount[b.dept] || 0) + 1; }
+      });
+      m.forEach(function (v) { if (v > max) max = v; });
+      $('d-year').textContent = 'ปี ' + (y + 543);
+      $('d-months').innerHTML = m.map(function (v, i) {
+        var h = max ? Math.max(v ? 6 : 0, Math.round(v / max * 100)) : 0;
+        var cur = i === new Date().getMonth();
+        return '<div class="flex-1 h-full flex flex-col justify-end items-center gap-1 min-w-0"><span class="text-xs text-bark-500">' + (v || '') + '</span>' +
+          '<div class="w-full rounded-t-md ' + (cur ? 'bg-leaf-600' : 'bg-leaf-300') + '" style="height:' + h + '%"></div>' +
+          '<span class="text-[.68rem] ' + (cur ? 'text-leaf-800 font-normal' : 'text-bark-500') + ' truncate">' + TH_MS[i] + '</span></div>';
+      }).join('');
+
+      var top = Object.keys(deptCount).map(function (k) { return [k, deptCount[k]]; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 5);
+      $('d-depts').innerHTML = top.length ? top.map(function (t) {
+        return '<div><div class="flex justify-between gap-2 text-sm"><span class="truncate">' + esc(t[0]) + '</span><span class="text-bark-500 whitespace-nowrap">' + t[1] + ' ครั้ง</span></div>' +
+          '<div class="bar-track mt-1"><div class="bar-fill bg-bark-400" style="width:' + Math.round(t[1] / top[0][1] * 100) + '%"></div></div></div>';
+      }).join('') : empty('fa-solid fa-sitemap', 'ยังไม่มีการจองในปีนี้');
+    }
+
+    /* ---------------- ปฏิทิน ---------------- */
+    function calBounds() { return { min: (S.config.yearStart - 543) * 12, max: (S.config.yearEnd - 543) * 12 + 11 }; }
+    function setCal(y, m) {
+      var b = calBounds(), v = Math.min(b.max, Math.max(b.min, y * 12 + m));
+      S.calY = Math.floor(v / 12); S.calM = v % 12;
+    }
+    function inRange(day) { var y = +day.slice(0, 4) + 543; return y >= S.config.yearStart && y <= S.config.yearEnd; }
+
+    function renderCalendar() {
+      if (!S.calY) { var t = new Date(); setCal(t.getFullYear(), t.getMonth()); }
+      $('cal-title').textContent = TH_M[S.calM] + ' ' + (S.calY + 543);
+      $('cal-legend').innerHTML = S.rooms.map(function (r) {
+        var off = !!S.hiddenRooms[r.id];
+        return '<button type="button" class="pill border ' + (off ? 'border-bark-200 text-bark-400 bg-transparent line-through' : 'border-transparent text-white') + '" style="' + (off ? '' : 'background:' + esc(r.color)) + '" data-act="toggleRoom" data-id="' + esc(r.id) + '" aria-pressed="' + (!off) + '">' + esc(shortRoom(r.name)) + '</button>';
+      }).join('');
+
+      // จัดกลุ่มรายการตามวัน (รายการข้ามวันจะแสดงทุกวันที่คาบเกี่ยว)
+      var map = {}, prefix = S.calY + '-' + pad(S.calM + 1) + '-';
+      activeBookings().forEach(function (b) {
+        if (S.hiddenRooms[b.roomId]) return;
+        var d = parseDT(str(b.start).slice(0, 10)), end = str(b.end).slice(0, 10), guard = 0;
+        while (d && ymd(d) <= end && guard++ < 62) {
+          var k = ymd(d);
+          if (k.indexOf(prefix) === 0) (map[k] = map[k] || []).push(b);
+          d.setDate(d.getDate() + 1);
+        }
+      });
+
+      var first = new Date(S.calY, S.calM, 1).getDay(), days = new Date(S.calY, S.calM + 1, 0).getDate();
+      var html = '', tdy = today(), i;
+      for (i = 0; i < first; i++) html += '<div class="cal-cell blank"></div>';
+      for (i = 1; i <= days; i++) {
+        var k = prefix + pad(i), list = arr(map[k]).sort(byStart);
+        var cls = 'cal-cell' + (k === S.selDate ? ' sel' : '');
+        var num = '<span class="inline-flex items-center justify-center w-6 h-6 rounded-full text-sm ' + (k === tdy ? 'bg-leaf-600 text-white font-normal' : '') + '">' + i + '</span>';
+        var chips = list.slice(0, 3).map(function (b) {
+          var r = room(b.roomId, b.roomName);
+          return '<span class="chip" style="background:' + esc(r.color) + '" title="' + esc(r.name + ' ' + timeOn(b, k) + ' ' + b.topic) + '">' + esc(timeOn(b, k).slice(0, 5)) + ' ' + esc(shortRoom(r.name)) + '</span>';
+        }).join('') + (list.length > 3 ? '<span class="block text-[.7rem] text-bark-500 mt-0.5">อีก ' + (list.length - 3) + ' รายการ</span>' : '');
+        var dots = list.slice(0, 6).map(function (b) { return '<span class="dot" style="background:' + esc(room(b.roomId).color) + '"></span>'; }).join('');
+        html += '<button type="button" class="' + cls + '" data-act="pickDay" data-id="' + k + '" aria-label="' + esc(thDate(k, true) + ' มีการจอง ' + list.length + ' รายการ') + '">' + num +
+          '<span class="hidden md:block">' + chips + '</span><span class="md:hidden flex flex-wrap gap-[3px] mt-1">' + dots + '</span></button>';
+      }
+      var tail = (7 - (first + days) % 7) % 7;
+      for (i = 0; i < tail; i++) html += '<div class="cal-cell blank"></div>';
+      $('cal-grid').innerHTML = html;
+    }
+
+    function renderDay() {
+      var day = S.selDate || today();
+      $('day-title').innerHTML = '<i class="fa-regular fa-calendar-check mr-2 text-leaf-500"></i>' + esc(thDate(day, true));
+      var list = onDate(day);
+      $('day-list').innerHTML = list.length ? list.map(function (b) {
+        var r = room(b.roomId, b.roomName);
+        return '<button class="w-full text-left py-2.5 flex gap-3 hover:bg-leaf-50 rounded-lg px-1" data-act="view" data-id="' + esc(b.id) + '">' +
+          '<span class="w-1.5 rounded-full shrink-0" style="background:' + esc(r.color) + '"></span>' +
+          '<span class="min-w-0 flex-1"><span class="block text-sm text-bark-500">' + esc(timeOn(b, day)) + ' น. ' + esc(r.name) + '</span>' +
+          '<span class="block text-bark-800 font-normal truncate">' + esc(b.topic) + '</span>' +
+          '<span class="block text-sm text-bark-500 truncate">' + esc(b.dept) + (b.name ? ' โดย ' + esc(b.name) : '') + '</span></span>' +
+          '<i class="fa-solid fa-chevron-right text-bark-300 self-center"></i></button>';
+      }).join('') : empty('fa-solid fa-leaf', 'ยังไม่มีการจองในวันนี้ ทุกห้องว่าง');
+    }
+
+    function pickDay(day) {
+      S.selDate = day;
+      if (!S.editId && inRange(day)) { $('f-sdate').value = day; $('f-edate').value = day; }
+      renderCalendar(); renderDay(); checkAvail();
+    }
+
+    /* ---------------- แบบฟอร์มจอง ---------------- */
+    function formRange() {
+      var sd = $('f-sdate').value, ed = $('f-edate').value;
+      return { start: sd ? sd + ' ' + $('f-stime').value : '', end: ed ? ed + ' ' + $('f-etime').value : '' };
+    }
+    function conflictsOf(roomId, start, end) {
+      return activeBookings().filter(function (b) { return b.roomId === roomId && b.id !== S.editId && start < b.end && end > b.start; }).sort(byStart);
+    }
+    /** เตือนทันทีเมื่อห้องและเวลาที่เลือกชนกับรายการที่มีอยู่ */
+    function checkAvail() {
+      var el = $('f-avail'), r = formRange(), roomId = $('f-room').value, rm = roomId ? room(roomId) : null;
+      $('f-when').textContent = (r.start && r.end) ? thRange(r) : '';
+      var att = parseInt($('f-att').value, 10);
+      if (rm && rm.max && att > rm.max) { $('f-cap').textContent = shortRoom(rm.name) + ' จุได้ ' + rm.capacity + ' คน แต่ระบุผู้เข้าร่วม ' + att + ' คน'; $('f-cap').classList.remove('hidden'); }
+      else $('f-cap').classList.add('hidden');
+
+      if (!roomId || !r.start || !r.end) { el.classList.add('hidden'); return []; }
+      el.classList.remove('hidden');
+      if (r.end <= r.start) { el.className = 'text-sm rounded-lg px-3 py-2 pill-off'; el.textContent = 'วันเวลาสิ้นสุดต้องอยู่หลังวันเวลาเริ่มต้น'; return []; }
+      var hits = conflictsOf(roomId, r.start, r.end);
+      if (hits.length) {
+        el.className = 'text-sm rounded-lg px-3 py-2 pill-off';
+        el.innerHTML = '<i class="fa-solid fa-triangle-exclamation mr-1"></i>ห้องนี้มีผู้จองแล้วในช่วงเวลาที่เลือก<br>' + hits.slice(0, 3).map(function (b) { return esc(thRange(b)) + ' ' + esc(b.topic); }).join('<br>');
+      } else {
+        el.className = 'text-sm rounded-lg px-3 py-2 pill-ok';
+        el.innerHTML = '<i class="fa-solid fa-circle-check mr-1"></i>ห้องว่างในช่วงเวลานี้';
+      }
+      return hits;
+    }
+
+    function resetForm() {
+      S.editId = ''; S.file = null; S.removeFile = false;
+      $('book-form').reset();
+      var day = (S.selDate && inRange(S.selDate) && S.selDate >= today()) ? S.selDate : (inRange(today()) ? today() : '');
+      $('f-sdate').value = day; $('f-edate').value = day;
+      $('f-stime').value = '09:00'; $('f-etime').value = '12:00';
+      if (S.user) {
+        $('f-name').value = S.user.name || ''; $('f-phone').value = S.user.phone || '';
+        $('f-dept').value = S.user.dept || '';
+      }
+      $('f-title').innerHTML = '<i class="fa-solid fa-leaf mr-2 text-leaf-500"></i>แบบฟอร์มขอใช้ห้องประชุม';
+      $('f-submit').querySelector('span').textContent = 'บันทึกการจอง';
+      $('f-cancel-edit').classList.add('hidden'); $('f-edit-note').classList.add('hidden');
+      $('f-file-info').classList.add('hidden');
+      checkAvail();
+    }
+
+    function startEdit(id) {
+      var b = findBooking(id);
+      if (!canManage(b)) { toast('ไม่สามารถแก้ไขรายการนี้ได้', 'error'); return; }
+      closeModal();
+      S.editId = id; S.file = null; S.removeFile = false;
+      $('book-form').reset();
+      $('f-name').value = b.name; $('f-phone').value = b.phone;
+      $('f-room').value = b.roomId; $('f-dept').value = b.dept;
+      $('f-sdate').value = b.start.slice(0, 10); $('f-edate').value = b.end.slice(0, 10);
+      ensureTime('f-stime', b.start.slice(11)); ensureTime('f-etime', b.end.slice(11));
+      $('f-topic').value = b.topic; $('f-att').value = b.attendees; $('f-note').value = b.note;
+      var eq = str(b.equipment).split(',').map(function (x) { return x.trim(); });
+      var els = document.querySelectorAll('input[name="f-eq"]');
+      for (var i = 0; i < els.length; i++) els[i].checked = eq.indexOf(els[i].value) !== -1;
+      $('f-title').innerHTML = '<i class="fa-solid fa-pen mr-2 text-leaf-500"></i>แก้ไขรายการจอง';
+      $('f-submit').querySelector('span').textContent = 'บันทึกการแก้ไข';
+      $('f-cancel-edit').classList.remove('hidden');
+      $('f-edit-note').textContent = 'กำลังแก้ไขรายการ ' + b.id; $('f-edit-note').classList.remove('hidden');
+      showFileInfo(b.fileName ? { existing: true, name: b.fileName } : null);
+      S.selDate = b.start.slice(0, 10);
+      var d = parseDT(b.start); setCal(d.getFullYear(), d.getMonth());
+      go('book');
+      $('book-form').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    function ensureTime(id, t) {
+      var sel = $(id), found = false;
+      for (var i = 0; i < sel.options.length; i++) if (sel.options[i].value === t) found = true;
+      if (!found) { var o = document.createElement('option'); o.value = t; o.textContent = t + ' น.'; sel.appendChild(o); }
+      sel.value = t;
+    }
+
+    function showFileInfo(f) {
+      var el = $('f-file-info');
+      if (!f) { el.classList.add('hidden'); el.innerHTML = ''; return; }
+      el.classList.remove('hidden');
+      el.innerHTML = '<span class="truncate"><i class="fa-solid fa-paperclip mr-2 text-leaf-600"></i>' + esc(f.name) + (f.existing ? ' (ไฟล์เดิม)' : '') + '</span>' +
+        '<button type="button" class="btn btn-ghost btn-sm shrink-0" data-act="dropFile">ลบไฟล์</button>';
+    }
+    function dropFile() {
+      $('f-file').value = '';
+      if (S.file) { S.file = null; var b = S.editId ? findBooking(S.editId) : null; showFileInfo(b && b.fileName && !S.removeFile ? { existing: true, name: b.fileName } : null); }
+      else { S.removeFile = true; showFileInfo(null); }
+    }
+
+    /** อ่านไฟล์เป็น Base64 (รูปภาพจะถูกย่อให้ด้านยาวไม่เกิน 1600px ก่อนส่ง) */
+    function onFilePicked() {
+      var f = $('f-file').files && $('f-file').files[0];
+      if (!f) return;
+      var isImage = /^image\/(jpeg|png|webp|gif)$/.test(f.type);
+      var okDoc = /\.(pdf|docx?|xlsx?|pptx?)$/i.test(f.name);
+      if (!isImage && !okDoc) { $('f-file').value = ''; toast('รองรับเฉพาะรูปภาพ และไฟล์ PDF, Word, Excel, PowerPoint', 'error'); return; }
+      if (f.size > MAX_FILE && !isImage) { $('f-file').value = ''; toast('ไฟล์แนบต้องมีขนาดไม่เกิน 5 MB', 'error'); return; }
+      showLoader('กำลังเตรียมไฟล์แนบ');
+      var reader = new FileReader();
+      reader.onerror = function () { hideLoader(); $('f-file').value = ''; toast('อ่านไฟล์ไม่ได้ กรุณาเลือกไฟล์ใหม่', 'error'); };
+      reader.onload = function () {
+        var url = str(reader.result);
+        if (!isImage || f.type === 'image/gif') { hideLoader(); setFile(f.name, f.type || mimeOf(f.name), url); return; }
+        var img = new Image();
+        img.onerror = function () { hideLoader(); $('f-file').value = ''; toast('ไฟล์รูปภาพเสียหาย กรุณาเลือกไฟล์ใหม่', 'error'); };
+        img.onload = function () {
+          var max = 1600, s = Math.min(1, max / Math.max(img.width, img.height));
+          var c = document.createElement('canvas');
+          c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+          var ctx = c.getContext('2d');
+          ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+          ctx.drawImage(img, 0, 0, c.width, c.height);
+          hideLoader();
+          setFile(f.name.replace(/\.[^.]+$/, '') + '.jpg', 'image/jpeg', c.toDataURL('image/jpeg', 0.85));
+        };
+        img.src = url;
+      };
+      reader.readAsDataURL(f);
+    }
+    function mimeOf(name) {
+      var ext = str(name).split('.').pop().toLowerCase();
+      return { pdf: 'application/pdf', doc: 'application/msword', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        xls: 'application/vnd.ms-excel', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ppt: 'application/vnd.ms-powerpoint', pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' }[ext] || '';
+    }
+    function setFile(name, mime, dataUrl) {
+      var data = dataUrl.slice(dataUrl.indexOf(',') + 1);
+      if (data.length * 0.75 > MAX_FILE) { $('f-file').value = ''; toast('ไฟล์แนบต้องมีขนาดไม่เกิน 5 MB', 'error'); return; }
+      S.file = { name: name, mimeType: mime, data: data }; S.removeFile = false;
+      showFileInfo({ name: name });
+    }
+
+    function submitBooking(e) {
+      e.preventDefault();
+      var r = formRange(), rm = $('f-room').value ? room($('f-room').value) : null;
+      var b = {
+        id: S.editId, name: $('f-name').value.trim(), phone: $('f-phone').value.trim(), roomId: $('f-room').value, dept: $('f-dept').value,
+        start: r.start, end: r.end, topic: $('f-topic').value.trim(), attendees: $('f-att').value.trim(), equipment: getEquip(), note: $('f-note').value.trim()
+      };
+      var miss = !b.name ? ['f-name', 'กรุณากรอกชื่อผู้จอง'] : !b.roomId ? ['f-room', 'กรุณาเลือกห้องประชุม'] : !b.dept ? ['f-dept', 'กรุณาเลือกหน่วยงานที่ขอใช้']
+        : !r.start ? ['f-sdate', 'กรุณาเลือกวันที่เริ่มต้น'] : !r.end ? ['f-edate', 'กรุณาเลือกวันที่สิ้นสุด'] : !b.topic ? ['f-topic', 'กรุณากรอกหัวข้อประชุม'] : null;
+      if (miss) { toast(miss[1], 'error'); $(miss[0]).focus(); return; }
+      if (r.end <= r.start) { toast('วันเวลาสิ้นสุดต้องอยู่หลังวันเวลาเริ่มต้น', 'error'); return; }
+      if (!inRange(r.start) || !inRange(r.end)) { toast('ระบบเปิดให้จองเฉพาะปี พ.ศ. ' + S.config.yearStart + (S.config.yearEnd > S.config.yearStart ? ' - ' + S.config.yearEnd : ''), 'error'); return; }
+      if (checkAvail().length) { toast('ห้องนี้มีผู้จองแล้วในช่วงเวลาที่เลือก กรุณาเลือกเวลาหรือห้องอื่น', 'error'); $('f-avail').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+
+      var send = function () {
+        closeModal();
+        run('apiSaveBooking', { booking: b, file: S.file, removeFile: S.removeFile }, S.editId ? 'กำลังบันทึกการแก้ไข' : 'กำลังบันทึกการจอง', function (d) {
+          S.bookings = arr(d.bookings);
+          toast(d.message || 'บันทึกแล้ว');
+          if (isAdmin() && d.notify && !d.notify.sent) toast('ยังไม่ได้ส่งแจ้งเตือน Telegram: ' + d.notify.reason, 'info');
+          S.selDate = b.start.slice(0, 10);
+          var dd = parseDT(b.start); setCal(dd.getFullYear(), dd.getMonth());
+          resetForm(); renderPage();
+        }, function (res) {
+          toast(res.message || 'บันทึกไม่สำเร็จ', 'error');
+          if (res.code === 'CONFLICT') reloadBookings('กำลังโหลดรายการจองล่าสุด');
+        });
+      };
+      var att = parseInt(b.attendees, 10);
+      if (rm && rm.max && att > rm.max) {
+        confirmBox({ title: 'ผู้เข้าร่วมเกินความจุห้อง', text: shortRoom(rm.name) + ' จุได้ ' + rm.capacity + ' คน แต่ระบุ ' + att + ' คน ต้องการจองห้องนี้ต่อไหม', icon: 'fa-solid fa-user-group', okText: 'จองห้องนี้', cancelText: 'กลับไปแก้ไข', onOk: send });
+      } else send();
+    }
+
+    function reloadBookings(text) {
+      run('apiGetBookings', {}, text || 'กำลังโหลดรายการจอง', function (d) { applyData(d); renderPage(); });
+    }
+
+    /* ---------------- รายละเอียด / ยกเลิก ---------------- */
+    function viewBooking(id) {
+      var b = findBooking(id);
+      if (!b) return;
+      var r = room(b.roomId, b.roomName), row = function (icon, label, val) {
+        return val ? '<div class="flex gap-3 py-1.5"><i class="' + icon + ' w-5 text-center text-leaf-500 mt-1"></i><div class="min-w-0"><p class="text-xs text-bark-500">' + label + '</p><p class="break-words">' + esc(val) + '</p></div></div>' : '';
+      };
+      var url = safeUrl(b.fileUrl), file = '';
+      if (b.fileUrl) {
+        if (!url) file = '<p class="text-sm text-bark-500">ลิงก์ไฟล์แนบไม่ถูกต้อง</p>';
+        else if (b.fileType === 'image') {
+          file = '<img src="' + esc(url) + '" alt="ไฟล์แนบ ' + esc(b.fileName) + '" class="rounded-xl border border-bark-100 max-h-72 mx-auto" data-fallback="attach">' +
+            '<p class="hidden text-sm rounded-lg px-3 py-2 pill-mute"><i class="fa-regular fa-image mr-1"></i>ไม่สามารถแสดงรูปภาพได้ ไฟล์อาจถูกลบหรือยังไม่ได้เปิดสิทธิ์การดู</p>' +
+            '<a class="btn btn-soft btn-sm mt-2" href="' + esc(url) + '" target="_blank" rel="noopener"><i class="fa-solid fa-up-right-from-square"></i>เปิดรูปขนาดเต็ม</a>';
+        } else {
+          file = '<a class="btn btn-soft" href="' + esc(url) + '" target="_blank" rel="noopener"><i class="fa-solid fa-file-lines"></i>เปิดเอกสาร ' + esc(b.fileName) + '</a>';
+        }
+      }
+      openModal(
+        '<div class="flex items-start justify-between gap-3"><div class="min-w-0"><span class="pill text-white" style="background:' + esc(r.color) + '">' + esc(r.name) + '</span>' +
+        '<h3 class="text-xl text-leaf-900 mt-2 break-words">' + esc(b.topic) + '</h3></div>' +
+        '<button class="w-9 h-9 shrink-0 rounded-full hover:bg-cream-200 text-bark-600" data-act="closeModal" aria-label="ปิด"><i class="fa-solid fa-xmark"></i></button></div>' +
+        '<div class="mt-2">' + (b.status === ST_ACTIVE ? '<span class="pill pill-ok">จองแล้ว</span>' : '<span class="pill pill-off">ยกเลิก</span>') + '</div>' +
+        '<div class="mt-3 grid sm:grid-cols-2 gap-x-4">' +
+        row('fa-regular fa-clock', 'วันเวลา', thRange(b)) + row('fa-solid fa-sitemap', 'หน่วยงานที่ขอใช้', b.dept) +
+        row('fa-solid fa-user', 'ผู้จอง', b.name) + row('fa-solid fa-phone', 'เบอร์ติดต่อ', b.phone) +
+        row('fa-solid fa-user-group', 'จำนวนผู้เข้าร่วม', b.attendees ? b.attendees + ' คน' : '') + row('fa-solid fa-sliders', 'อุปกรณ์ที่ขอใช้', b.equipment) +
+        row('fa-regular fa-note-sticky', 'หมายเหตุ', b.note) + row('fa-solid fa-ban', 'เหตุผลที่ยกเลิก', b.cancelReason) +
+        row('fa-solid fa-hashtag', 'รหัสการจอง', b.id) + row('fa-regular fa-calendar-plus', 'บันทึกเมื่อ', b.createdAt ? thDate(b.createdAt) + ' ' + str(b.createdAt).slice(11) + ' น.' : '') +
+        '</div>' + (file ? '<div class="mt-3 pt-3 border-t border-bark-100"><p class="text-xs text-bark-500 mb-2">ไฟล์แนบ</p>' + file + '</div>' : '') +
+        (canManage(b) ? '<div class="flex gap-2 mt-5"><button class="btn btn-soft flex-1" data-act="edit" data-id="' + esc(b.id) + '"><i class="fa-solid fa-pen"></i>แก้ไข</button>' +
+          '<button class="btn btn-danger flex-1" data-act="askCancel" data-id="' + esc(b.id) + '"><i class="fa-solid fa-ban"></i>ยกเลิกการจอง</button></div>' : ''), true);
+    }
+    function askCancel(id) {
+      var b = findBooking(id);
+      if (!canManage(b)) { toast('ไม่สามารถยกเลิกรายการนี้ได้', 'error'); return; }
+      confirmBox({
+        title: 'ยกเลิกการจองนี้ใช่ไหม', text: b.topic + ' (' + thRange(b) + ')', icon: 'fa-solid fa-ban', danger: true,
+        input: 'เหตุผลที่ยกเลิก (ไม่บังคับ)', okText: 'ยกเลิกการจอง', cancelText: 'ไม่ยกเลิก',
+        onOk: function () {
+          var reason = $('confirm-input') ? $('confirm-input').value.trim() : '';
+          closeModal();
+          run('apiCancelBooking', { id: id, reason: reason }, 'กำลังยกเลิกการจอง', function (d) {
+            S.bookings = arr(d.bookings);
+            if (S.editId === id) resetForm();
+            toast(d.message || 'ยกเลิกการจองแล้ว'); renderPage();
+          });
+        }
+      });
+    }
+
+    /* ---------------- รายการจอง (ตาราง) ---------------- */
+    function initListFilter(range) {
+      var t = new Date(), from = '', to = '';
+      if (range === 'today') { from = to = ymd(t); }
+      else if (range === 'week') { from = ymd(t); var w = new Date(t); w.setDate(w.getDate() + 6); to = ymd(w); }
+      else if (range === 'month') { from = ymd(new Date(t.getFullYear(), t.getMonth(), 1)); to = ymd(new Date(t.getFullYear(), t.getMonth() + 1, 0)); }
+      $('l-from').value = from; $('l-to').value = to;
+    }
+    function renderList() {
+      var from = $('l-from').value, to = $('l-to').value, rid = $('l-room').value, dept = $('l-dept').value, st = $('l-status').value;
+      var q = $('l-q').value.trim().toLowerCase(), mine = $('l-mine').checked;
+      var list = S.bookings.filter(function (b) {
+        if (from && str(b.end).slice(0, 10) < from) return false;
+        if (to && str(b.start).slice(0, 10) > to) return false;
+        if (rid && b.roomId !== rid) return false;
+        if (dept && b.dept !== dept) return false;
+        if (st && b.status !== st) return false;
+        if (mine && (!S.user || b.createdBy !== S.user.username)) return false;
+        if (q && (str(b.topic) + ' ' + str(b.name) + ' ' + str(b.id) + ' ' + str(b.dept)).toLowerCase().indexOf(q) === -1) return false;
+        return true;
+      }).sort(byStart);
+
+      $('l-count').textContent = 'พบ ' + list.length + ' รายการ';
+      var statusPill = function (b) { return b.status === ST_ACTIVE ? '<span class="pill pill-ok">จองแล้ว</span>' : '<span class="pill pill-off">ยกเลิก</span>'; };
+      var actions = function (b) {
+        return '<button class="btn btn-ghost btn-sm" data-act="view" data-id="' + esc(b.id) + '" aria-label="ดูรายละเอียด"><i class="fa-regular fa-eye"></i></button>' +
+          (canManage(b) ? '<button class="btn btn-soft btn-sm" data-act="edit" data-id="' + esc(b.id) + '" aria-label="แก้ไข"><i class="fa-solid fa-pen"></i></button>' +
+            '<button class="btn btn-ghost btn-sm text-[#A8402B]" data-act="askCancel" data-id="' + esc(b.id) + '" aria-label="ยกเลิกการจอง"><i class="fa-solid fa-ban"></i></button>' : '');
+      };
+      if (!list.length) {
+        $('l-body').innerHTML = '<tr><td colspan="7">' + empty('fa-regular fa-folder-open', 'ไม่พบรายการจองตามเงื่อนไขที่เลือก ลองปรับช่วงวันที่หรือตัวกรอง') + '</td></tr>';
+        $('l-cards').innerHTML = '<div class="card">' + empty('fa-regular fa-folder-open', 'ไม่พบรายการจองตามเงื่อนไขที่เลือก') + '</div>';
+        return;
+      }
+      $('l-body').innerHTML = list.map(function (b) {
+        var r = room(b.roomId, b.roomName);
+        return '<tr class="' + (b.status === ST_ACTIVE ? '' : 'cancelled') + '"><td class="whitespace-nowrap">' + esc(thDate(b.start)) + '<br><span class="text-bark-500 text-sm">' + esc(str(b.start).slice(11)) + ' - ' +
+          (str(b.start).slice(0, 10) === str(b.end).slice(0, 10) ? '' : esc(thDate(b.end)) + ' ') + esc(str(b.end).slice(11)) + ' น.</span></td>' +
+          '<td><span class="dot mr-1.5" style="background:' + esc(r.color) + '"></span>' + esc(shortRoom(r.name)) + '</td>' +
+          '<td class="max-w-[16rem]"><span class="font-normal">' + esc(b.topic) + '</span>' + (b.equipment ? '<br><span class="text-bark-500 text-sm">' + esc(b.equipment) + '</span>' : '') + '</td>' +
+          '<td>' + esc(b.dept) + '</td><td>' + esc(b.name) + (b.phone ? '<br><span class="text-bark-500 text-sm">' + esc(b.phone) + '</span>' : '') + '</td>' +
+          '<td>' + statusPill(b) + '</td><td class="whitespace-nowrap text-right space-x-1">' + actions(b) + '</td></tr>';
+      }).join('');
+      $('l-cards').innerHTML = list.map(function (b) {
+        var r = room(b.roomId, b.roomName);
+        return '<div class="card overflow-hidden flex ' + (b.status === ST_ACTIVE ? '' : 'opacity-70') + '"><span class="w-1.5 shrink-0" style="background:' + esc(r.color) + '"></span><div class="p-3 flex-1 min-w-0">' +
+          '<div class="flex items-start justify-between gap-2"><p class="font-normal text-bark-800 break-words">' + esc(b.topic) + '</p>' + statusPill(b) + '</div>' +
+          '<p class="text-sm text-bark-600 mt-1"><i class="fa-regular fa-clock mr-1 text-leaf-500"></i>' + esc(thRange(b)) + '</p>' +
+          '<p class="text-sm text-bark-600"><i class="fa-solid fa-door-open mr-1 text-leaf-500"></i>' + esc(r.name) + '</p>' +
+          '<p class="text-sm text-bark-500 truncate">' + esc(b.dept) + ' โดย ' + esc(b.name) + '</p>' +
+          '<div class="flex gap-1.5 mt-2">' + actions(b) + '</div></div></div>';
+      }).join('');
+    }
+
+    /* ---------------- บัญชีของฉัน ---------------- */
+    function renderProfile() {
+      var u = S.user || {};
+      var rows = [['ชื่อผู้ใช้', u.username], ['หน่วยงาน', u.dept || '-'], ['เบอร์โทร', u.phone || '-']];
+      $('p-info').innerHTML = rows.map(function (r) { return '<div class="flex justify-between gap-3 border-b border-bark-100 pb-2"><dt class="text-bark-500">' + r[0] + '</dt><dd class="text-right break-all">' + esc(r[1]) + '</dd></div>'; }).join('');
+    }
+    function changePassword(e) {
+      e.preventDefault();
+      var o = $('pw-old').value, n = $('pw-new').value, n2 = $('pw-new2').value;
+      if (n.length < 6) { toast('รหัสผ่านใหม่ต้องยาวอย่างน้อย 6 ตัวอักษร', 'error'); return; }
+      if (n !== n2) { toast('รหัสผ่านใหม่ทั้งสองช่องไม่ตรงกัน', 'error'); return; }
+      run('apiChangePassword', { oldPassword: o, newPassword: n }, 'กำลังเปลี่ยนรหัสผ่าน', function (d) { $('pw-form').reset(); toast(d.message || 'เปลี่ยนรหัสผ่านแล้ว'); });
+    }
+
+    /* ---------------- ผู้ดูแลระบบ ---------------- */
+    function loadAdmin() {
+      run('apiGetAdminData', {}, 'กำลังโหลดข้อมูลผู้ดูแลระบบ', function (d) { applyData(d); renderPage(); });
+    }
+    function deptOptions(sel) {
+      return '<option value="">ไม่ระบุ</option>' + S.depts.map(function (d) { return '<option value="' + esc(d.name) + '"' + (d.name === sel ? ' selected' : '') + '>' + esc(d.name) + '</option>'; }).join('');
+    }
+    function modalHead(title) {
+      return '<div class="flex items-center justify-between gap-3 mb-3"><h3 class="text-xl text-leaf-900">' + esc(title) + '</h3><button class="w-9 h-9 rounded-full hover:bg-cream-200 text-bark-600" data-act="closeModal" aria-label="ปิด"><i class="fa-solid fa-xmark"></i></button></div>';
+    }
+    function modalFoot(act, label) {
+      return '<div class="flex gap-2 mt-5"><button class="btn btn-ghost flex-1" data-act="closeModal">ปิด</button><button class="btn btn-primary flex-1" data-act="' + act + '"><i class="fa-solid fa-floppy-disk"></i>' + esc(label) + '</button></div>';
+    }
+    function statusSelect(id, val) {
+      return '<select id="' + id + '" class="field"><option value="' + ON + '"' + (val !== OFF ? ' selected' : '') + '>ใช้งาน</option><option value="' + OFF + '"' + (val === OFF ? ' selected' : '') + '>ระงับ</option></select>';
+    }
+
+    function renderUsers() {
+      var list = S.admin.users;
+      $('u-list').innerHTML = list.length ? list.map(function (u) {
+        return '<div class="card p-4 flex gap-3"><span class="shrink-0 w-11 h-11 rounded-full flex items-center justify-center ' + (u.role === 'admin' ? 'bg-leaf-600 text-white' : 'bg-leaf-100 text-leaf-700') + '"><i class="fa-solid ' + (u.role === 'admin' ? 'fa-user-shield' : 'fa-user') + '"></i></span>' +
+          '<div class="min-w-0 flex-1"><p class="font-normal text-leaf-900 truncate">' + esc(u.name) + '</p><p class="text-sm text-bark-500 truncate">' + esc(u.username) + (u.dept ? ' (' + esc(u.dept) + ')' : '') + '</p>' +
+          '<div class="flex flex-wrap items-center gap-1.5 mt-2"><span class="pill pill-mute">' + (u.role === 'admin' ? 'ผู้ดูแลระบบ' : 'ผู้ใช้ทั่วไป') + '</span>' +
+          '<span class="pill ' + (u.status === ON ? 'pill-ok' : 'pill-off') + '">' + esc(u.status) + '</span>' +
+          '<button class="btn btn-soft btn-sm ml-auto" data-act="editUser" data-id="' + esc(u.username) + '"><i class="fa-solid fa-pen"></i>แก้ไข</button></div>' +
+          '<p class="text-xs text-bark-400 mt-2">' + (u.lastLogin ? 'เข้าใช้ล่าสุด ' + esc(thDate(u.lastLogin)) + ' ' + esc(str(u.lastLogin).slice(11)) + ' น.' : 'ยังไม่เคยเข้าใช้') + '</p></div></div>';
+      }).join('') : '<div class="card md:col-span-2 xl:col-span-3">' + empty('fa-solid fa-users', 'ยังไม่มีผู้ใช้งาน กดปุ่ม เพิ่มผู้ใช้ เพื่อเริ่มต้น') + '</div>';
+    }
+    function editUser(username) {
+      var u = null;
+      S.admin.users.forEach(function (x) { if (x.username === username) u = x; });
+      var isNew = !u; u = u || { username: '', name: '', dept: '', phone: '', role: 'user', status: ON };
+      openModal(modalHead(isNew ? 'เพิ่มผู้ใช้' : 'แก้ไขผู้ใช้') +
+        '<input type="hidden" id="mu-new" value="' + (isNew ? '1' : '') + '"><div class="grid sm:grid-cols-2 gap-3">' +
+        '<div><label class="lbl" for="mu-username">ชื่อผู้ใช้</label><input id="mu-username" class="field" maxlength="30" autocapitalize="none" value="' + esc(u.username) + '"' + (isNew ? '' : ' disabled') + '></div>' +
+        '<div><label class="lbl" for="mu-password">' + (isNew ? 'รหัสผ่าน (อย่างน้อย 6 ตัวอักษร)' : 'รหัสผ่านใหม่ (เว้นว่างถ้าไม่เปลี่ยน)') + '</label><input id="mu-password" class="field" type="text" maxlength="60" autocomplete="off"></div>' +
+        '<div class="sm:col-span-2"><label class="lbl" for="mu-name">ชื่อ-สกุล</label><input id="mu-name" class="field" maxlength="100" value="' + esc(u.name) + '"></div>' +
+        '<div><label class="lbl" for="mu-dept">หน่วยงาน</label><select id="mu-dept" class="field">' + deptOptions(u.dept) + '</select></div>' +
+        '<div><label class="lbl" for="mu-phone">เบอร์โทร</label><input id="mu-phone" class="field" inputmode="tel" maxlength="20" value="' + esc(u.phone) + '"></div>' +
+        '<div><label class="lbl" for="mu-role">สิทธิ์</label><select id="mu-role" class="field"><option value="user"' + (u.role !== 'admin' ? ' selected' : '') + '>ผู้ใช้ทั่วไป</option><option value="admin"' + (u.role === 'admin' ? ' selected' : '') + '>ผู้ดูแลระบบ</option></select></div>' +
+        '<div><label class="lbl" for="mu-status">สถานะ</label>' + statusSelect('mu-status', u.status) + '</div></div>' + modalFoot('saveUser', 'บันทึกผู้ใช้'));
+    }
+    function saveUser() {
+      var isNew = $('mu-new').value === '1';
+      var u = { username: $('mu-username').value.trim(), password: $('mu-password').value, name: $('mu-name').value.trim(), dept: $('mu-dept').value, phone: $('mu-phone').value.trim(), role: $('mu-role').value, status: $('mu-status').value };
+      if (!u.username || !u.name) { toast('กรุณากรอกชื่อผู้ใช้และชื่อ-สกุล', 'error'); return; }
+      run('apiSaveUser', { user: u, isNew: isNew }, 'กำลังบันทึกผู้ใช้', function (d) { closeModal(); applyData(d); toast(d.message || 'บันทึกผู้ใช้แล้ว'); renderPage(); });
+    }
+
+    function renderRooms() {
+      $('r-list').innerHTML = S.rooms.length ? S.rooms.map(function (r) {
+        return '<div class="card overflow-hidden flex"><span class="w-2 shrink-0" style="background:' + esc(r.color) + '"></span><div class="p-4 flex-1 min-w-0">' +
+          '<p class="font-normal text-leaf-900">' + esc(r.name) + '</p><p class="text-sm text-bark-500"><i class="fa-solid fa-user-group mr-1"></i>จุ ' + esc(r.capacity) + ' คน</p>' +
+          '<div class="flex items-center gap-2 mt-2"><span class="pill ' + (r.status === ON ? 'pill-ok' : 'pill-off') + '">' + (r.status === ON ? 'เปิดให้จอง' : 'ปิดชั่วคราว') + '</span>' +
+          '<button class="btn btn-soft btn-sm ml-auto" data-act="editRoom" data-id="' + esc(r.id) + '"><i class="fa-solid fa-pen"></i>แก้ไข</button></div></div></div>';
+      }).join('') : '<div class="card md:col-span-2 xl:col-span-3">' + empty('fa-solid fa-door-closed', 'ยังไม่มีห้องประชุม กดปุ่ม เพิ่มห้อง เพื่อเริ่มต้น') + '</div>';
+    }
+    function editRoom(id) {
+      var r = id ? room(id) : { id: '', name: '', capacity: '', max: '', color: '#3B7F4A', status: ON };
+      openModal(modalHead(id ? 'แก้ไขห้องประชุม' : 'เพิ่มห้องประชุม') +
+        '<input type="hidden" id="mr-id" value="' + esc(r.id) + '"><div class="grid sm:grid-cols-2 gap-3">' +
+        '<div class="sm:col-span-2"><label class="lbl" for="mr-name">ชื่อห้องประชุม</label><input id="mr-name" class="field" maxlength="100" value="' + esc(r.name) + '"></div>' +
+        '<div><label class="lbl" for="mr-cap">ความจุที่แสดง เช่น 30 หรือ 10-12</label><input id="mr-cap" class="field" maxlength="20" value="' + esc(r.capacity === '-' ? '' : r.capacity) + '"></div>' +
+        '<div><label class="lbl" for="mr-max">ความจุสูงสุด (ตัวเลข)</label><input id="mr-max" class="field" inputmode="numeric" maxlength="4" value="' + esc(r.max || '') + '"></div>' +
+        '<div><label class="lbl" for="mr-color">สีในปฏิทิน</label><input id="mr-color" type="color" class="field h-11 p-1" value="' + esc(r.color) + '"></div>' +
+        '<div><label class="lbl" for="mr-status">สถานะ</label>' + statusSelect('mr-status', r.status) + '</div></div>' + modalFoot('saveRoom', 'บันทึกห้องประชุม'));
+    }
+    function saveRoom() {
+      var r = { id: $('mr-id').value, name: $('mr-name').value.trim(), capacity: $('mr-cap').value.trim(), max: $('mr-max').value.trim(), color: $('mr-color').value, status: $('mr-status').value };
+      if (!r.name || !r.capacity) { toast('กรุณากรอกชื่อห้องและความจุ', 'error'); return; }
+      run('apiSaveRoom', { room: r }, 'กำลังบันทึกห้องประชุม', function (d) { closeModal(); applyData(d); toast(d.message || 'บันทึกห้องประชุมแล้ว'); renderPage(); });
+    }
+
+    function renderDepts() {
+      $('dp-list').innerHTML = S.depts.length ? S.depts.map(function (d) {
+        return '<div class="flex items-center gap-3 px-4 py-2.5"><i class="fa-solid fa-leaf text-leaf-400"></i><span class="flex-1 min-w-0 truncate">' + esc(d.name) + '</span>' +
+          '<span class="pill ' + (d.status === ON ? 'pill-ok' : 'pill-off') + '">' + esc(d.status) + '</span>' +
+          '<button class="btn btn-soft btn-sm" data-act="editDept" data-id="' + esc(d.name) + '" aria-label="แก้ไข ' + esc(d.name) + '"><i class="fa-solid fa-pen"></i></button></div>';
+      }).join('') : empty('fa-solid fa-sitemap', 'ยังไม่มีหน่วยงาน กดปุ่ม เพิ่มหน่วยงาน เพื่อเริ่มต้น');
+    }
+    function editDept(name) {
+      var d = { name: '', status: ON };
+      S.depts.forEach(function (x) { if (x.name === name) d = x; });
+      openModal(modalHead(name ? 'แก้ไขหน่วยงาน' : 'เพิ่มหน่วยงาน') +
+        '<input type="hidden" id="md-old" value="' + esc(name || '') + '"><div class="space-y-3">' +
+        '<div><label class="lbl" for="md-name">ชื่อหน่วยงาน</label><input id="md-name" class="field" maxlength="100" value="' + esc(d.name) + '"></div>' +
+        '<div><label class="lbl" for="md-status">สถานะ</label>' + statusSelect('md-status', d.status) + '</div></div>' + modalFoot('saveDept', 'บันทึกหน่วยงาน'));
+    }
+    function saveDept() {
+      var name = $('md-name').value.trim();
+      if (!name) { toast('กรุณากรอกชื่อหน่วยงาน', 'error'); return; }
+      run('apiSaveDept', { oldName: $('md-old').value, name: name, status: $('md-status').value }, 'กำลังบันทึกหน่วยงาน', function (d) { closeModal(); applyData(d); toast(d.message || 'บันทึกหน่วยงานแล้ว'); renderPage(); });
+    }
+
+    function renderSettings() {
+      var s = S.admin.settings || {};
+      $('s-name').value = str(s.HOSPITAL_NAME); $('s-logo').value = str(s.LOGO_URL);
+      $('s-ys').value = str(s.YEAR_START); $('s-ye').value = str(s.YEAR_END);
+      $('s-folder').value = str(s.DRIVE_FOLDER_ID); $('s-chat').value = str(s.TELEGRAM_CHAT_ID);
+      $('s-tg-on').checked = s.TELEGRAM_ENABLED !== false; $('s-token').value = '';
+      $('s-token-hint').textContent = s.TELEGRAM_TOKEN_SET ? 'บันทึก Token ไว้แล้ว (' + s.TELEGRAM_TOKEN_HINT + ') เว้นว่างถ้าไม่ต้องการเปลี่ยน' : 'ยังไม่ได้ตั้งค่า Token รับได้จาก @BotFather ใน Telegram';
+    }
+    function saveSettings(e) {
+      e.preventDefault();
+      var s = { HOSPITAL_NAME: $('s-name').value.trim(), LOGO_URL: $('s-logo').value.trim(), YEAR_START: $('s-ys').value.trim(), YEAR_END: $('s-ye').value.trim(),
+        DRIVE_FOLDER_ID: $('s-folder').value.trim(), TELEGRAM_CHAT_ID: $('s-chat').value.trim(), TELEGRAM_BOT_TOKEN: $('s-token').value.trim(), TELEGRAM_ENABLED: $('s-tg-on').checked };
+      run('apiSaveSettings', { settings: s }, 'กำลังบันทึกการตั้งค่า', function (d) { applyData(d); toast(d.message || 'บันทึกการตั้งค่าแล้ว'); S.calY = 0; renderPage(); });
+    }
+    function testTelegram() {
+      run('apiTestTelegram', {}, 'กำลังส่งข้อความทดสอบไปยัง Telegram', function (d) { toast(d.message || 'ส่งข้อความทดสอบแล้ว'); });
+    }
+
+    /* ---------------- ผูกเหตุการณ์ ---------------- */
+    var ACT = {
+      showLogin: function () { showView('login'); },
+      showLanding: function () { showView('landing'); },
+      togglePass: function (d, el) { var p = $('lg-pass'), show = p.type === 'password'; p.type = show ? 'text' : 'password'; el.innerHTML = '<i class="fa-regular ' + (show ? 'fa-eye-slash' : 'fa-eye') + '"></i>'; },
+      go: function (d) { go(d.page); },
+      askLogout: askLogout,
+      toggleSheet: function () { if ($('sheet').classList.contains('on')) closeSheet(); else openSheet(); },
+      closeSheet: closeSheet,
+      closeModal: closeModal,
+      confirmOk: function () { var fn = S.confirmFn; if (fn) fn(); else closeModal(); },
+      calPrev: function () { setCal(S.calY, S.calM - 1); renderCalendar(); },
+      calNext: function () { setCal(S.calY, S.calM + 1); renderCalendar(); },
+      calToday: function () { var t = new Date(); setCal(t.getFullYear(), t.getMonth()); pickDay(today()); },
+      toggleRoom: function (d) { S.hiddenRooms[d.id] = !S.hiddenRooms[d.id]; renderCalendar(); },
+      pickDay: function (d) { pickDay(d.id); },
+      view: function (d) { viewBooking(d.id); },
+      edit: function (d) { startEdit(d.id); },
+      askCancel: function (d) { askCancel(d.id); },
+      cancelEdit: function () { resetForm(); },
+      resetForm: function () { resetForm(); },
+      dropFile: dropFile,
+      quick: function (d) { initListFilter(d.range); renderList(); },
+      editUser: function (d) { editUser(d.id); }, saveUser: saveUser,
+      editRoom: function (d) { editRoom(d.id); }, saveRoom: saveRoom,
+      editDept: function (d) { editDept(d.id); }, saveDept: saveDept,
+      testTelegram: testTelegram
+    };
+
+    document.addEventListener('click', function (e) {
+      var el = e.target.closest ? e.target.closest('[data-act]') : null;
+      if (!el) return;
+      var fn = ACT[el.getAttribute('data-act')];
+      if (fn) fn({ id: el.getAttribute('data-id') || '', page: el.getAttribute('data-page') || '', range: el.getAttribute('data-range') || '' }, el);
+    });
+    // รูปที่โหลดไม่ได้: โลโก้แสดงไอคอนแทน, ไฟล์แนบแสดงข้อความแทน
+    document.addEventListener('error', function (e) {
+      var el = e.target;
+      if (!el || el.tagName !== 'IMG' || !el.getAttribute('data-fallback')) return;
+      el.style.display = 'none';
+      if (el.nextElementSibling) el.nextElementSibling.classList.remove('hidden');
+    }, true);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { if (!$('modal').classList.contains('hidden')) closeModal(); else closeSheet(); } });
+    $('modal').addEventListener('click', function (e) { if (e.target === $('modal') || e.target === $('modal').firstElementChild) closeModal(); });
+
+    $('login-form').addEventListener('submit', doLogin);
+    $('book-form').addEventListener('submit', submitBooking);
+    $('pw-form').addEventListener('submit', changePassword);
+    $('set-form').addEventListener('submit', saveSettings);
+    $('f-file').addEventListener('change', onFilePicked);
+    ['f-room', 'f-sdate', 'f-stime', 'f-edate', 'f-etime', 'f-att'].forEach(function (id) {
+      $(id).addEventListener('change', function () {
+        if (id === 'f-sdate' && $('f-sdate').value && (!$('f-edate').value || $('f-edate').value < $('f-sdate').value)) $('f-edate').value = $('f-sdate').value;
+        checkAvail();
+      });
+    });
+    $('f-att').addEventListener('input', checkAvail);
+    ['l-from', 'l-to', 'l-room', 'l-dept', 'l-status', 'l-mine'].forEach(function (id) { $(id).addEventListener('change', renderList); });
+    $('l-q').addEventListener('input', renderList);
+
+    /* ---------------- เริ่มต้น ---------------- */
+    function boot() {
+      S.token = loadToken();
+      renderBrand();
+      run('apiInit', {}, 'กำลังโหลดข้อมูลระบบ', function (d) {
+        applyData(d);
+        if (d.user) enterApp(d.user);
+        else { saveToken(''); showView('landing'); }
+      }, function (r) {
+        showView('landing');
+        toast(r.message || 'โหลดข้อมูลไม่สำเร็จ กรุณาตรวจสอบว่าเรียกใช้ setupSystem แล้ว', 'error');
+      });
+    }
+    boot();
+  </script>
+</body>
+</html>
